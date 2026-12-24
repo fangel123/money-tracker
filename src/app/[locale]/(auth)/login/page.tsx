@@ -11,6 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+
+const SERVER_DOWN = "Server Koin sedang tidak bisa dihubungi. Tunggu sebentar lalu coba lagi.";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,7 +44,8 @@ export default function LoginPage() {
       });
 
       if (authError) {
-        setFormError("root", { message: "Email atau kata sandi salah" });
+        // Jangan bilang "salah" kalau sebenarnya server-nya yang tidak bisa dihubungi
+        setFormError("root", { message: isAuthRetryableFetchError(authError) ? SERVER_DOWN : "Email atau kata sandi salah" });
         setIsLoading(false);
         return;
       }
@@ -51,7 +55,7 @@ export default function LoginPage() {
       // Pindah ke dashboard
       router.push("/dashboard");
     } catch {
-      setFormError("root", { message: "Terjadi kesalahan. Silakan coba lagi." });
+      setFormError("root", { message: SERVER_DOWN });
       setIsLoading(false);
     }
   };

@@ -1,6 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { locales, defaultLocale } from "@/i18n/routing";
+
+/** Batas tunggu cek sesi. Kalau Supabase lambat/dijeda, jangan sampai middleware kena timeout Vercel (504). */
+const AUTH_TIMEOUT_MS = 5000;
+
+/** user = null artinya belum login; "unreachable" artinya Supabase tidak bisa dihubungi. */
+async function getUserOrUnreachable(getUser: () => Promise<{ data: { user: User | null }; error: unknown }>) {
+  const timeout = new Promise<"unreachable">((resolve) => setTimeout(() => resolve("unreachable"), AUTH_TIMEOUT_MS));
+  const check = getUser()
+    .then(({ data, error }) => (error && isAuthRetryableFetchError(error) ? "unreachable" : data.user))
+    .catch(() => "unreachable" as const);
+  return Promise.race([check, timeout]);
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -58,12 +71,18 @@ export async function middleware(request: NextRequest) {
   );
 
   // 3. Validasi user sesi aktif
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const result = await getUserOrUnreachable(() => supabase.auth.getUser());
 
   // Auth routes - redirect to dashboard if already logged in
   const isAuthRoute = pathname.match(/^\/[a-z]{2}\/(login|register|forgot-password)/);
+
+  // Supabase sedang dijeda/gangguan: halaman login tetap tampil (formnya akan memberi tahu),
+  // halaman lain diganti halaman "server sedang bangun" yang mencoba lagi otomatis.
+  if (result === "unreachable") {
+    if (isAuthRoute) return response;
+    return NextResponse.rewrite(new URL("/maintenance.html", request.url), { status: 503 });
+  }
+  const user = result;
   if (isAuthRoute && user) {
     const locale = pathname.split("/")[1];
     return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
@@ -86,6 +105,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // sw.js & offline.html (PWA) harus disajikan apa adanya, tanpa prefix locale/cek login
-    "/((?!api|_next/static|_next/image|favicon.ico|sw\\.js$|offline\\.html$|.*\\.webmanifest$|.*\\.ico$|.*\\.png$|.*\\.svg$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sw\\.js$|offline\\.html$|maintenance\\.html$|.*\\.webmanifest$|.*\\.ico$|.*\\.png$|.*\\.svg$).*)",
   ],
 };

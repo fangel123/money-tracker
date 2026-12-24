@@ -1,0 +1,15 @@
+# Cadangan untuk Vercel Cron: ping database lewat /api/health tiap 2 hari
+# supaya project Supabase gratis tidak dijeda karena tidak aktif.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 30 https://koin-mikha.vercel.app/api/health

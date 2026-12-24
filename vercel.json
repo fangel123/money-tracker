@@ -1,8 +1,13 @@
 {
+  "regions": ["icn1"],
   "crons": [
     {
       "path": "/api/cron/recurring",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/health",
+      "schedule": "0 6 * * *"
     }
   ]
 }

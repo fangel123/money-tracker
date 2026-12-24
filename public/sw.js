@@ -4,7 +4,7 @@
  *   pribadi tertinggal di cache dan angka selalu terbaru.
  * - Kalau offline saat membuka halaman → tampilkan /offline.html.
  */
-const VERSION = "koin-v1";
+const VERSION = "koin-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ["/offline.html", "/icon.svg?v=koin", "/icon-192.png?v=koin", "/icon-512.png?v=koin"];
 
@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
 const isStaticAsset = (url) =>
   url.origin === self.location.origin &&
   (url.pathname.startsWith("/_next/static/") ||
-    /\.(?:png|svg|ico|woff2?|webmanifest)$/.test(url.pathname));
+    /\.(?:png|svg|ico|woff2?)$/.test(url.pathname));
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -50,7 +50,7 @@ self.addEventListener("fetch", (event) => {
             }
             return response;
           })
-      )
+      ).catch(() => Response.error())
     );
   }
   // Sisanya (API, Supabase, data RSC) dibiarkan lewat jaringan biasa
