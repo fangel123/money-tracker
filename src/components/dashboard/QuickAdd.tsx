@@ -8,6 +8,7 @@ import { toDateStr } from "@/lib/payday";
 import { useRefreshData } from "@/hooks/use-refresh-data";
 import { createTransaction } from "@/app/[locale]/(app)/transactions/actions";
 import { saveFavorites } from "@/app/[locale]/(app)/dashboard/actions";
+import { celebrateKoin } from "@/components/common/LiveMascot";
 import {
   frequentEntries,
   parseQuickEntry,
@@ -107,6 +108,7 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
       return false;
     }
     toast.success(`Tercatat: ${entry.note || categoryName(entry.categoryId)} ${formatCurrency(entry.amount)}`);
+    celebrateKoin();
     refreshData();
     return true;
   };

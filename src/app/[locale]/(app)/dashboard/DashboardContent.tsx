@@ -7,7 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ArrowRight, ArrowUp, ArrowDown, AlertTriangle, CalendarClock } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Transaction, Account, Budget, Category, User } from "@/types/domain";
-import { Mascot } from "@/components/common/Mascot";
+import type { MascotMood } from "@/components/common/Mascot";
+import { LiveMascot } from "@/components/common/LiveMascot";
+import { MascotBubble } from "@/components/dashboard/MascotBubble";
 import { Sticker, stickerTilt } from "@/components/common/Sticker";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
@@ -127,14 +129,40 @@ export function DashboardContent({
   const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
   const recentTransactions = transactions.slice(0, 7);
 
-  const mascotLine =
-    expense === 0
-      ? `Suppeeerrr! Belum ada pengeluaran ${payday ? "siklus ini" : "bulan ini"}.`
-      : dailyBudgetRemaining > 0
-        ? "Sisa jajan hari ini masih aman. Yuk, tahan checkout dulu!"
-        : "Pengeluaran sudah menyalip pemasukan. Pelan-pelan dulu, ya!";
-
   const hasAlerts = budgetAlerts.length > 0 || debtReminders.length > 0;
+
+  // Mood Koin dari data: rayakan saat gajian, cemas saat jatah habis / budget jebol / utang telat,
+  // tidur kalau sudah 3 hari tidak ada catatan, selain itu senang
+  const todayStr = toDateStr(today);
+  const lastTxDate = transactions[0]?.date.slice(0, 10);
+  const daysSinceLastTx = lastTxDate ? Math.round((Date.parse(todayStr) - Date.parse(lastTxDate)) / 86_400_000) : 0;
+  const isPaydayToday = Boolean(payday) && cycle.dayIndex === 1 && income > 0;
+  const isTight =
+    (expense > 0 && dailyBudgetRemaining === 0) ||
+    budgetAlerts.some((b) => b.percent >= 100) ||
+    debtReminders.some((d) => d.due_date < todayStr);
+  const mascotMood: MascotMood = isPaydayToday ? "celebrate" : isTight ? "worried" : daysSinceLastTx >= 3 ? "sleepy" : "happy";
+  const jatahLine = `Jatahmu hari ini ${formatCurrency(dailyBudgetRemaining, "IDR", intlLocale)}.`;
+  const mascotLines: string[] = {
+    celebrate: ["Gajian! Yeay! Jatah harianmu sudah diisi ulang.", "Sisihkan buat tabungan dulu, yuk!", jatahLine],
+    worried: [
+      expense > 0 && dailyBudgetRemaining === 0
+        ? "Pengeluaran sudah menyalip pemasukan. Pelan-pelan dulu, ya!"
+        : "Ada budget atau utang yang perlu dicek, nih.",
+      "Tahan checkout dulu, ya.",
+      jatahLine,
+    ],
+    sleepy: [`Zzz… sudah ${daysSinceLastTx} hari belum ada catatan.`, "Bangunin aku dengan catat jajan, ya!", jatahLine],
+    happy: [
+      expense === 0
+        ? `Suppeeerrr! Belum ada pengeluaran ${payday ? "siklus ini" : "bulan ini"}.`
+        : "Sisa jajan hari ini masih aman. Yuk, tahan checkout dulu!",
+      jatahLine,
+      "Jangan lupa catat jajan, ya!",
+      "Hehe, geli!",
+    ],
+  }[mascotMood];
+  const mascotLine = mascotLines[0];
 
   return (
     <div className="space-y-5 pb-4 lg:grid lg:grid-cols-4 lg:gap-5 lg:space-y-0">
@@ -144,12 +172,7 @@ export function DashboardContent({
       </div>
 
       {/* Mascot bubble (mobile) */}
-      <div className="flex items-end gap-2.5 lg:hidden">
-        <Mascot size={80} />
-        <div className="mb-6 flex-1 rounded-[20px] border-3 border-line bg-card px-3.5 py-3 shadow-cartoon">
-          <p className="text-sm font-extrabold leading-snug">{mascotLine}</p>
-        </div>
-      </div>
+      <MascotBubble mood={mascotMood} lines={mascotLines} className="lg:hidden" />
 
       {/* Alerts: budget near/over limit & debts due */}
       {hasAlerts && (
@@ -224,7 +247,7 @@ export function DashboardContent({
           {formatCurrency(dailyBudgetRemaining, "IDR", intlLocale)}
         </p>
         <p className="mt-2 hidden pr-32 text-sm font-extrabold lg:block">{mascotLine}</p>
-        <Mascot size={110} className="absolute right-5 top-6 hidden rotate-[8deg] lg:block" />
+        <LiveMascot size={110} mood={mascotMood} className="absolute right-5 top-8 hidden lg:block" />
 
         {/* Income / expense chips (mobile) */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:hidden">
