@@ -19,7 +19,9 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { CartoonBar } from "@/components/common/HeroCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatCard } from "@/components/common/StatCard";
-import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot, celebrateKoin } from "@/components/common/LiveMascot";
+import { MascotBubble } from "@/components/common/MascotBubble";
+import { Jar } from "@/components/common/Jar";
 import {
   debtSchema,
   type DebtFormData,
@@ -173,6 +175,7 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
     onSuccess: () => {
       setPayingDebt(null);
       refreshData();
+      celebrateKoin();
       toast.success("Pembayaran tercatat");
     },
     onError: (error: any) => toast.error(error.message || "Gagal mencatat pembayaran"),
@@ -198,6 +201,22 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
       ))}
     </div>
   );
+
+  // Koin mengingatkan yang paling mendesak
+  const overdueList = active.filter((d) => d.due_date && d.due_date < today);
+  const debtMood = overdueList.length > 0 ? "worried" : "happy";
+  const debtLines =
+    active.length === 0
+      ? ["Tidak ada utang aktif. Mantap!", "Kalau minjemin teman, catat di sini biar nggak lupa."]
+      : [
+          overdueList.length > 0
+            ? `${overdueList[0].type === "payable" ? "Utang ke" : "Piutang dari"} ${overdueList[0].name} lewat jatuh tempo. Yuk, dibereskan!`
+            : dueSoon.length > 0
+              ? `${dueSoon[0].name} jatuh tempo ${new Date(dueSoon[0].due_date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}.`
+              : "Belum ada yang jatuh tempo minggu ini. Aman!",
+          `Total utangmu ${formatCurrency(totalPayable)}, piutangmu ${formatCurrency(totalReceivable)}.`,
+          "Tiap kali bayar, toples utangnya makin kosong.",
+        ];
 
   const renderDebt = (debt: any) => {
     const progress = Math.min(100, Math.round(((debt.amount - debt.remaining_amount) / debt.amount) * 100));
@@ -263,9 +282,19 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
             {new Date(debt.due_date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
           </span>
         )}
-        <div className="flex items-center gap-2.5">
-          <CartoonBar percent={progress} color={tint} className="h-4" />
-          <span className="shrink-0 whitespace-nowrap text-right text-[13px] font-black">{progress}% lunas</span>
+        <div className="flex items-end gap-3">
+          <Jar
+            ratio={1 - progress / 100}
+            fill={tint}
+            lid={tint}
+            coins={false}
+            label={`Sisa ${isPayable ? "utang" : "piutang"} ${debt.name}, ${100 - progress}%`}
+            className="w-10"
+          />
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 pb-1">
+            <CartoonBar percent={progress} color={tint} className="h-4" />
+            <span className="shrink-0 whitespace-nowrap text-right text-[13px] font-black">{progress}% lunas</span>
+          </div>
         </div>
       </div>
     );
@@ -303,6 +332,8 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
           </>
         }
       />
+
+      <MascotBubble mood={debtMood} lines={debtLines} size={64} className="lg:max-w-3xl" />
 
       {/* Ringkasan (mobile) */}
       <div className="grid grid-cols-2 gap-4 lg:hidden">
@@ -363,7 +394,7 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
             statusFilter === "active" ? "Tidak ada piutang aktif." : "Tidak ada piutang di sini.",
             receivables.some((d) => d.status === "active") && (
               <div className="mt-auto flex items-center gap-3 rounded-[18px] border-2.5 border-dashed border-line px-3.5 py-3">
-                <Mascot size={44} className="shrink-0" />
+                <LiveMascot size={44} />
                 <p className="text-[13px] font-extrabold">Ingetin teman dengan sopan ya — tekan “Terima” saat uangnya sudah masuk.</p>
               </div>
             )

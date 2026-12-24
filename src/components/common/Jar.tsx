@@ -3,11 +3,19 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-interface JatahJarProps {
-  /** Sisa jatah hari ini, 0..1. */
+interface JarProps {
+  /** Isi toples, 0..1. */
   ratio: number;
-  /** Jatah hari ini sudah terlewati. */
+  /** Jebol: batasnya terlewati (retak merah). */
   broken?: boolean;
+  /** Warna isi; default kuning koin. */
+  fill?: string;
+  /** Warna tutup. */
+  lid?: string;
+  /** Tampilkan koin di dalam isi (matikan untuk toples kecil). */
+  coins?: boolean;
+  /** Label untuk pembaca layar, mis. "Toples Makan, sisa 17%". */
+  label?: string;
   /** Duduk di atas tutup toples (mis. Koin). */
   topper?: ReactNode;
   className?: string;
@@ -29,11 +37,12 @@ function Coin({ className }: { className?: string }) {
 }
 
 /**
- * Toples jatah harian: isinya turun saat jajan (satu koin terbang keluar), naik saat
- * jatah bertambah (hujan koin), dan retak merah kalau jatah hari ini terlewati.
+ * Toples koin — bahasa visual Koin untuk "berapa yang tersisa": jatah harian, budget, saldo
+ * akun, tabungan. Isinya turun saat berkurang (satu koin terbang keluar), naik saat bertambah
+ * (hujan koin), dan retak merah kalau jebol. Lebarnya diatur lewat className (mis. w-24);
+ * tingginya mengikuti 5:6.
  */
-/** Lebarnya diatur lewat className (mis. w-24); tingginya mengikuti 5:6. */
-export function JatahJar({ ratio, broken = false, topper, className }: JatahJarProps) {
+export function Jar({ ratio, broken = false, fill = "#ffd447", lid = "#ffb86b", coins = true, label, topper, className }: JarProps) {
   const clipId = useId();
   const level = Math.min(1, Math.max(0, ratio));
   const coinsShown = Math.ceil(level * COINS.length);
@@ -54,25 +63,26 @@ export function JatahJar({ ratio, broken = false, topper, className }: JatahJarP
     <div className={cn("relative aspect-[5/6] w-28 shrink-0", className)}>
       {topper && <div className="absolute inset-x-0 -top-[38%] flex justify-center">{topper}</div>}
       <span key={fly + rain} className={cn("block h-full w-full origin-bottom", fly + rain > 0 && "motion-safe:animate-koin-wobble")}>
-        <svg viewBox="0 0 100 120" className="h-full w-full overflow-visible" role="img" aria-label={`Toples jatah hari ini, sisa ${Math.round(level * 100)}%`}>
+        <svg viewBox="0 0 100 120" className="h-full w-full overflow-visible" role="img" aria-label={label ?? `Toples, sisa ${Math.round(level * 100)}%`}>
           <defs>
             <clipPath id={clipId}>
               <path d={BODY} />
             </clipPath>
           </defs>
-          <rect x="28" y="4" width="44" height="14" rx="5" fill="#ffb86b" stroke="#1e1b18" strokeWidth="4" />
-          <path d={BODY} fill="rgba(255,255,255,0.6)" />
+          <rect x="28" y="4" width="44" height="14" rx="5" fill={lid} stroke="#1e1b18" strokeWidth="4" />
+          {/* Kaca: terang di mode terang, hampir bening di mode gelap supaya tidak terlihat "terisi" */}
+          <path d={BODY} className="fill-white/60 dark:fill-white/10" />
           <g clipPath={`url(#${clipId})`}>
             <rect
               x="0"
               y="0"
               width="100"
               height="120"
-              fill="#ffd447"
+              fill={fill}
               style={{ transform: `translateY(${surface}px)`, transition: "transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1)" }}
               className="motion-reduce:!transition-none"
             />
-            {COINS.map(([cx, cy], i) => (
+            {coins && COINS.map(([cx, cy], i) => (
               <circle
                 key={i}
                 cx={cx}

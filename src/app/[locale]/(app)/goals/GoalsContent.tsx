@@ -19,6 +19,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { CartoonBar } from "@/components/common/HeroCard";
 import { Sticker } from "@/components/common/Sticker";
 import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot, celebrateKoin } from "@/components/common/LiveMascot";
+import { Jar } from "@/components/common/Jar";
 import { DynamicIcon } from "@/components/common/DynamicIcon";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StatCard } from "@/components/common/StatCard";
@@ -145,6 +147,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
     onSuccess: () => {
       setContributingTo(null);
       refreshData();
+      celebrateKoin();
       toast.success("Tabungan berhasil ditambahkan");
     },
     onError: (error: any) => toast.error(error.message || "Gagal menabung"),
@@ -167,7 +170,6 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
       {displayGoals.length > 0 && (
         <div className="lg:grid lg:grid-cols-4 lg:gap-5">
         <section className="relative lg:col-span-2 flex items-center gap-4 overflow-hidden rounded-cartoon border-3 border-line bg-cartoon-mint p-5 text-ink shadow-cartoon-lg lg:p-6">
-          <Mascot size={88} className="hidden shrink-0 sm:block" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-black uppercase tracking-[0.1em]">Sudah terkumpul</p>
             <p className="mt-1.5 font-display text-[40px] font-bold leading-none lg:text-[46px]">{formatCurrency(totalCurrent)}</p>
@@ -180,6 +182,13 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
               percent={totalTarget > 0 ? Math.round((totalCurrent / totalTarget) * 100) : 0}
             />
           </div>
+          <Jar
+            ratio={totalTarget > 0 ? totalCurrent / totalTarget : 0}
+            label={`Celengan semua impian, ${totalTarget > 0 ? Math.min(100, Math.round((totalCurrent / totalTarget) * 100)) : 0}% terisi`}
+            lid="#ff9ebb"
+            className="mt-8 w-20 self-end lg:w-24"
+            topper={<LiveMascot size={44} mood={displayGoals.some((g) => Number(g.current_amount) >= Number(g.target_amount)) ? "celebrate" : "happy"} />}
+          />
         </section>
         <StatCard
           className="hidden lg:flex"
@@ -226,8 +235,11 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
                     {!goal.icon ? <Flag /> : /^[a-z0-9-]+$/.test(goal.icon) ? <DynamicIcon name={goal.icon} /> : goal.icon}
                   </Sticker>
                   {isCompleted ? (
-                    <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-cartoon-lime px-2.5 py-0.5 text-xs font-black text-ink">
-                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={3} /> Tercapai!
+                    <span className="flex items-center gap-1.5">
+                      <Mascot size={36} mood="celebrate" motion="full" />
+                      <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-cartoon-lime px-2.5 py-0.5 text-xs font-black text-ink">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={3} /> Tercapai!
+                      </span>
                     </span>
                   ) : (
                     <span className="font-display text-[32px] font-bold leading-none">{progress}%</span>
@@ -242,10 +254,15 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
                     </p>
                   )}
                 </div>
-                <CartoonBar percent={progress} color={color} className="h-[22px]" />
-                <p className="text-sm font-black">
-                  {formatCurrency(goal.current_amount)} <span className="font-bold text-muted-foreground">/ {formatCurrency(goal.target_amount)}</span>
-                </p>
+                <div className="flex items-end gap-3">
+                  <Jar ratio={progress / 100} lid={color} label={`Celengan ${goal.name}, ${progress}% terisi`} className="w-16" />
+                  <div className="min-w-0 flex-1 pb-1">
+                    <CartoonBar percent={progress} color={color} className="h-[14px]" />
+                    <p className="mt-2 text-sm font-black">
+                      {formatCurrency(goal.current_amount)} <span className="font-bold text-muted-foreground">/ {formatCurrency(goal.target_amount)}</span>
+                    </p>
+                  </div>
+                </div>
                 <button
                   disabled={isCompleted}
                   onClick={() => setContributingTo(goal)}

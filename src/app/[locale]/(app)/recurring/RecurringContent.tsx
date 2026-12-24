@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatCard } from "@/components/common/StatCard";
 import { CategorySticker } from "@/components/common/CategorySticker";
-import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot } from "@/components/common/LiveMascot";
+import { MascotBubble } from "@/components/common/MascotBubble";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -101,6 +102,23 @@ export function RecurringContent({
   const stop = (item: RecurringItem) =>
     updateRule(item, { end_date: today }, { is_recurring: false }, "Dihentikan. Transaksi yang sudah tercatat tetap ada.");
 
+  // Koin menyebut yang paling dekat akan tercatat
+  const upcoming = active
+    .map((item) => ({ item, next: upcomingOccurrence(item.lastDate, item.recurring_rule, anchorDayOf(item.date), today) }))
+    .filter((x): x is { item: RecurringItem; next: string } => Boolean(x.next))
+    .sort((a, b) => a.next.localeCompare(b.next));
+  const soonest = upcoming[0];
+  const recurringLines =
+    items.length === 0
+      ? ["Belum ada yang rutin. Gaji, kos, langganan bisa aku catat otomatis, lho!"]
+      : [
+          soonest
+            ? `Berikutnya: ${soonest.item.note || soonest.item.category?.name || "transaksi rutin"} ${formatCurrency(Number(soonest.item.amount))}, ${formatDay(soonest.next)}.`
+            : "Semua yang rutin sedang dijeda.",
+          `Sebulan kira-kira masuk ${formatCurrency(Math.round(monthlyIncome))} dan keluar ${formatCurrency(Math.round(monthlyExpense))} otomatis.`,
+          "Aku yang catat, kamu tinggal santai.",
+        ];
+
   return (
     <div className="space-y-5 pb-4">
       <PageHeader
@@ -130,9 +148,11 @@ export function RecurringContent({
         </div>
       )}
 
+      <MascotBubble mood="happy" lines={recurringLines} size={64} className="lg:max-w-3xl" />
+
       {!hasSalary && (
         <section className="flex flex-col gap-4 rounded-cartoon border-3 border-line bg-cartoon-lime p-5 text-ink shadow-cartoon sm:flex-row sm:items-center">
-          <Mascot size={64} className="shrink-0" />
+          <LiveMascot size={64} />
           <div className="flex-1">
             <h2 className="font-display text-xl font-semibold">Catat gaji otomatis</h2>
             <p className="text-sm font-extrabold">

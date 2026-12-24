@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { toDateStr } from "@/lib/payday";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -375,20 +376,35 @@ export function TransactionsContent({ locale, userId, initialSearchParams }: Tra
           </div>
         ) : (
           <>
-            {/* Mobile cards */}
+            {/* Mobile cards — dikelompokkan per hari (kalau urut tanggal) dengan total keluar hari itu */}
             <div className="overflow-hidden rounded-cartoon border-3 border-line bg-card px-2 py-1 shadow-cartoon lg:hidden">
-              {transactions.map((tx, idx) => (
-                <TransactionCard
-                  key={tx.id}
-                  index={idx}
-                  transaction={tx}
-                  categories={categories}
-                  accounts={accounts}
-                  locale={locale}
-                  onDelete={(id) => deleteMutation.mutate(id)}
-                  isLast={idx === transactions.length - 1}
-                />
-              ))}
+              {transactions.map((tx, idx) => {
+                const day = tx.date.slice(0, 10);
+                const groupByDay = sortValue.startsWith("date");
+                const startsDay = groupByDay && (idx === 0 || transactions[idx - 1].date.slice(0, 10) !== day);
+                const endsDay = !groupByDay || idx === transactions.length - 1 || transactions[idx + 1].date.slice(0, 10) !== day;
+                return (
+                  <div key={tx.id}>
+                    {startsDay && (
+                      <DayHeader
+                        date={day}
+                        locale={locale}
+                        spent={transactions.filter((t) => t.type === "expense" && t.date.slice(0, 10) === day).reduce((sum, t) => sum + Number(t.amount), 0)}
+                        first={idx === 0}
+                      />
+                    )}
+                    <TransactionCard
+                      index={idx}
+                      transaction={tx}
+                      categories={categories}
+                      accounts={accounts}
+                      locale={locale}
+                      onDelete={(id) => deleteMutation.mutate(id)}
+                      isLast={endsDay}
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             {/* Desktop table */}
@@ -419,6 +435,28 @@ export function TransactionsContent({ locale, userId, initialSearchParams }: Tra
 
         <div className="pt-3">{pagination}</div>
       </section>
+    </div>
+  );
+}
+
+/** Judul per hari di daftar HP: tanggal + total keluar, dengan tumpukan koin yang makin tinggi kalau makin boros. */
+function DayHeader({ date, locale, spent, first }: { date: string; locale: "id" | "en"; spent: number; first: boolean }) {
+  const today = toDateStr(new Date());
+  const yesterday = toDateStr(new Date(Date.now() - 86_400_000));
+  const label =
+    date === today ? "Hari ini" : date === yesterday ? "Kemarin" : formatDate(date, locale, { weekday: "short", day: "numeric", month: "short" });
+  const stack = spent === 0 ? 0 : spent < 50_000 ? 1 : spent < 200_000 ? 2 : 3;
+  return (
+    <div className={cn("flex items-center gap-2 px-2.5 pb-1 pt-3", !first && "mt-1 border-t-3 border-line")}>
+      <span className="flex-1 text-xs font-black uppercase tracking-[0.1em]">{label}</span>
+      {stack > 0 && (
+        <span className="flex flex-col-reverse items-center" aria-hidden="true">
+          {Array.from({ length: stack }, (_, i) => (
+            <span key={i} className="-mt-1 block h-2 w-4 rounded-[50%] border-2 border-ink bg-cartoon-yellow first:mt-0" />
+          ))}
+        </span>
+      )}
+      <span className="text-xs font-black text-expense">{spent > 0 ? `−${formatCurrency(spent, "IDR", locale)}` : "Tanpa jajan"}</span>
     </div>
   );
 }

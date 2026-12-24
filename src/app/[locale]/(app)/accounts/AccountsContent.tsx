@@ -23,6 +23,8 @@ import { accountSchema, type AccountFormData } from "@/lib/validators/account";
 import { Account, Transaction } from "@/types/domain";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { toast } from "sonner";
+import { Jar } from "@/components/common/Jar";
+import { MascotBubble } from "@/components/common/MascotBubble";
 
 interface AccountsContentProps {
   locale: "id" | "en";
@@ -141,6 +143,26 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
     return sum + Number(account.balance);
   }, 0);
 
+  // Rak toples: tiap akun (selain kartu kredit) jadi toples, isinya relatif ke saldo terbesar
+  const shelf = accounts
+    .map((a, index) => ({ account: a, color: a.color || ACCOUNT_COLORS[index % ACCOUNT_COLORS.length] }))
+    .filter(({ account }) => account.type !== "credit_card");
+  const maxBalance = Math.max(1, ...shelf.map(({ account }) => Number(account.balance)));
+  const sortedByBalance = [...shelf].sort((x, y) => Number(y.account.balance) - Number(x.account.balance));
+  const richest = sortedByBalance[0]?.account;
+  const lowest = sortedByBalance.length > 1 ? sortedByBalance[sortedByBalance.length - 1].account : undefined;
+  const lowIsTight = lowest && Number(lowest.balance) < maxBalance * 0.1;
+  const accountLines =
+    accounts.length === 0
+      ? ["Belum ada toples akun. Tambah dompet, bank, atau e-wallet dulu, yuk!"]
+      : [
+          lowIsTight && lowest
+            ? `Toples ${lowest.name} tinggal ${formatCurrency(Number(lowest.balance), "IDR", locale)}. Mau isi dari ${richest?.name}?`
+            : `Total uangmu ${formatCurrency(totalBalance, "IDR", locale)} di ${accounts.length} toples.`,
+          richest ? `Toples paling penuh: ${richest.name} (${formatCurrency(Number(richest.balance), "IDR", locale)}).` : "Tambah akun lain biar rapi.",
+          "Pindah uang antar akun lewat tombol Transfer, ya.",
+        ];
+
   return (
     <div className="space-y-5 pb-4">
       <PageHeader
@@ -153,6 +175,8 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
           </Button>
         }
       />
+
+      <MascotBubble mood={lowIsTight ? "worried" : "happy"} lines={accountLines} size={64} className="lg:max-w-3xl" />
 
       {/* Summary Card */}
       {accounts.length > 0 && (
@@ -190,6 +214,37 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
             valueClassName="text-expense"
           />
         </div>
+      )}
+
+      {/* Rak toples */}
+      {shelf.length > 1 && (
+        <section className="overflow-hidden rounded-cartoon border-3 border-line bg-card px-4 pt-5 shadow-cartoon">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-semibold">Rak toples</h2>
+            <Button asChild size="sm" className="bg-cartoon-sky text-ink hover:bg-cartoon-sky">
+              <Link href="/transactions/new?type=transfer">
+                <ArrowLeftRight className="mr-1.5 h-4 w-4" strokeWidth={3} />
+                Tuang
+              </Link>
+            </Button>
+          </div>
+          <div className="-mx-4 mt-3 flex items-end gap-3 overflow-x-auto px-4 pb-0 scrollbar-hide sm:justify-around">
+            {shelf.map(({ account, color }) => {
+              const level = Math.max(0, Number(account.balance)) / maxBalance;
+              const tight = lowIsTight && lowest?.id === account.id;
+              return (
+                <div key={account.id} className="flex w-[88px] shrink-0 flex-col items-center text-center">
+                  <Jar ratio={level} lid={color} broken={Number(account.balance) < 0} label={`Toples ${account.name}`} className="w-[72px]" />
+                  <p className="mt-1.5 w-full truncate text-sm font-black">{account.name}</p>
+                  <p className={cn("w-full truncate text-xs font-extrabold", tight ? "text-expense" : "text-muted-foreground")}>
+                    {formatCurrency(Number(account.balance), "IDR", locale)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          <div className="-mx-4 mt-3 h-4 border-t-3 border-line bg-cartoon-orange" aria-hidden="true" />
+        </section>
       )}
 
       {/* List */}

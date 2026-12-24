@@ -4,6 +4,7 @@ import { useRefreshData } from "@/hooks/use-refresh-data";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot } from "@/components/common/LiveMascot";
 import { Input } from "@/components/ui/input";
 import { Send, Loader2, CheckCircle2, Camera, X, AlertCircle, Plus } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
@@ -130,7 +131,7 @@ export function AIAdvisorContent({ user }: { user: any }) {
     <div className="relative flex h-[calc(100dvh-13rem)] flex-col overflow-hidden rounded-cartoon border-3 border-line bg-card shadow-cartoon lg:h-[calc(100vh-9.5rem)]">
       <div className="flex items-center justify-between border-b-2 border-dashed border-divider px-4 py-3">
         <div className="flex items-center gap-3">
-          <Mascot size={48} />
+          <LiveMascot size={48} />
           <div>
             <h2 className="font-display text-lg font-semibold leading-tight">Koin</h2>
             <p className="text-xs font-bold text-muted-foreground">AI Advisor · baca data keuanganmu</p>
@@ -144,7 +145,7 @@ export function AIAdvisorContent({ user }: { user: any }) {
       <div ref={chatRef} className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((msg, i) => (
           <div key={i} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            {msg.role !== 'user' && <Mascot size={36} className="mb-1 hidden sm:block" />}
+            {msg.role !== 'user' && <Mascot size={36} motion="blink" className="mb-1 hidden sm:block" />}
             <div className={`max-w-[80%] border-3 px-4 py-3 ${
               msg.role === 'user' 
                 ? 'rounded-[20px] rounded-br-md border-ink bg-primary text-ink shadow-cartoon-sm' 

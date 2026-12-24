@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
+import { MascotBubble } from "@/components/common/MascotBubble";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -305,6 +306,19 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
   return (
     <div className="space-y-5 pb-4">
       <PageHeader title={t("title")} description={t("subtitle")} />
+
+      <MascotBubble
+        mood={payday ? "happy" : "worried"}
+        size={64}
+        className="lg:max-w-3xl"
+        lines={[
+          payday
+            ? `Gajianmu tanggal ${payday}. Jatah harian aku hitung dari gajian ke gajian.`
+            : "Atur tanggal gajian dulu, ya. Biar toples jatah harianku akurat.",
+          "Pasang Koin di layar utama HP biar bisa catat dalam dua detik.",
+          "Data kamu aman, cuma kamu yang bisa lihat.",
+        ]}
+      />
 
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-5">
         {/* Side nav (desktop) */}

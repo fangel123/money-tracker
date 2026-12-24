@@ -12,6 +12,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { cn, formatCurrency } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot } from "@/components/common/LiveMascot";
 import { Sticker } from "@/components/common/Sticker";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import type { Account, Category } from "@/types/domain";
@@ -148,7 +149,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
             ].map((pos) => (
               <span key={pos} className={`absolute h-11 w-11 border-cartoon-lime ${pos}`} aria-hidden="true" />
             ))}
-            <Mascot size={130} className="-rotate-6 lg:h-[140px] lg:w-[140px]" />
+            <LiveMascot size={130} className="-rotate-6" />
             <div>
               <h3 className="font-display text-2xl font-bold lg:text-[28px]">Foto struk belanjamu</h3>
               <p className="mx-auto mt-1.5 max-w-sm text-sm font-bold text-muted-foreground lg:text-[15px]">
@@ -170,7 +171,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
             <img src={image} alt="Struk" className="max-h-full max-w-full object-contain" />
             {isLoading && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/70 text-cream backdrop-blur-sm">
-                <Mascot size={80} className="mb-3 animate-bounce" />
+                <Mascot size={80} motion="blink" className="mb-3 motion-safe:animate-bounce" />
                 <p className="font-display text-lg font-semibold">Koin sedang membaca struk...</p>
               </div>
             )}
