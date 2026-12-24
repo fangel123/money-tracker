@@ -57,7 +57,7 @@ export function Header() {
             <Menu className="h-5 w-5" strokeWidth={2.5} />
           </button>
           <Link href="/dashboard" className="flex items-center gap-2">
-            <Mascot size={36} />
+            <Mascot size={36} motion="blink" />
             <span className="font-display text-2xl font-bold">Koin</span>
           </Link>
         </div>

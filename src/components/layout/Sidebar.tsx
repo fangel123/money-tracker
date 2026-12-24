@@ -32,7 +32,7 @@ export function Sidebar() {
       >
         <div className="flex items-center justify-between px-1.5">
           <Link href="/dashboard" className="flex items-center gap-2.5" onClick={() => setSidebarOpen(false)}>
-            <Mascot size={40} />
+            <Mascot size={40} motion="blink" />
             <span className="font-display text-[28px] font-bold leading-none">Koin</span>
           </Link>
           <button

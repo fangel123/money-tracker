@@ -18,7 +18,7 @@ import { Category, Account } from "@/types/domain";
 import { ArrowLeft, ArrowLeftRight, Calendar, Check } from "lucide-react";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import { Sticker } from "@/components/common/Sticker";
-import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot, celebrateKoin } from "@/components/common/LiveMascot";
 import { PageHeader } from "@/components/common/PageHeader";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
@@ -118,6 +118,7 @@ export function TransactionFormContent({
         return;
       }
 
+      celebrateKoin();
       router.push("/transactions");
       refreshData();
     } catch (error) {
@@ -440,7 +441,7 @@ export function TransactionFormContent({
         {/* Side tip (desktop) */}
         <aside className="hidden lg:block">
           <div className="sticky top-0 flex flex-col items-center gap-2.5 rounded-cartoon border-3 border-line bg-cartoon-yellow p-5 text-center text-ink shadow-cartoon">
-            <Mascot size={96} />
+            <LiveMascot size={96} />
             <p className="font-display text-lg font-semibold">Tips dari Koin</p>
             <p className="text-sm font-extrabold">
               Catat langsung setelah bayar biar nggak lupa. Kopi kecil-kecil lama-lama jadi bukit!
