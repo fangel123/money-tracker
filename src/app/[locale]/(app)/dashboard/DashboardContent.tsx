@@ -10,6 +10,7 @@ import { Transaction, Account, Budget, Category, User } from "@/types/domain";
 import type { MascotMood } from "@/components/common/Mascot";
 import { LiveMascot } from "@/components/common/LiveMascot";
 import { MascotBubble } from "@/components/dashboard/MascotBubble";
+import { JatahJar } from "@/components/dashboard/JatahJar";
 import { Sticker, stickerTilt } from "@/components/common/Sticker";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
@@ -134,21 +135,38 @@ export function DashboardContent({
   // Mood Koin dari data: rayakan saat gajian, cemas saat jatah habis / budget jebol / utang telat,
   // tidur kalau sudah 3 hari tidak ada catatan, selain itu senang
   const todayStr = toDateStr(today);
+
+  // Toples jatah hari ini: jatah = sisa uang siklus (sebelum jajan hari ini) dibagi sisa hari,
+  // lalu dikurangi pengeluaran hari ini. Lewat dari jatah = toples jebol; besok jatahnya menyesuaikan.
+  const expenseToday = cycleTransactions
+    .filter((tx) => tx.type === "expense" && tx.date.slice(0, 10) === todayStr)
+    .reduce((sum, tx) => sum + Number(tx.amount), 0);
+  const jatahToday = Math.max(0, Math.floor((income - (expense - expenseToday)) / cycle.daysLeft));
+  const sisaToday = jatahToday - expenseToday;
+  const jarRatio = jatahToday > 0 ? Math.max(0, sisaToday) / jatahToday : 0;
+  const jarBroken = expenseToday > 0 && sisaToday < 0;
+
   const lastTxDate = transactions[0]?.date.slice(0, 10);
   const daysSinceLastTx = lastTxDate ? Math.round((Date.parse(todayStr) - Date.parse(lastTxDate)) / 86_400_000) : 0;
   const isPaydayToday = Boolean(payday) && cycle.dayIndex === 1 && income > 0;
+  const noMoneyLeft = expense > 0 && dailyBudgetRemaining === 0;
   const isTight =
-    (expense > 0 && dailyBudgetRemaining === 0) ||
+    noMoneyLeft ||
+    (expenseToday > 0 && jarRatio < 0.25) ||
     budgetAlerts.some((b) => b.percent >= 100) ||
     debtReminders.some((d) => d.due_date < todayStr);
   const mascotMood: MascotMood = isPaydayToday ? "celebrate" : isTight ? "worried" : daysSinceLastTx >= 3 ? "sleepy" : "happy";
-  const jatahLine = `Jatahmu hari ini ${formatCurrency(dailyBudgetRemaining, "IDR", intlLocale)}.`;
+  const jatahLine = `Sisa jatahmu hari ini ${formatCurrency(Math.max(0, sisaToday), "IDR", intlLocale)}.`;
   const mascotLines: string[] = {
-    celebrate: ["Gajian! Yeay! Jatah harianmu sudah diisi ulang.", "Sisihkan buat tabungan dulu, yuk!", jatahLine],
+    celebrate: ["Gajian! Yeay! Toples jatahmu sudah diisi ulang.", "Sisihkan buat tabungan dulu, yuk!", jatahLine],
     worried: [
-      expense > 0 && dailyBudgetRemaining === 0
+      noMoneyLeft
         ? "Pengeluaran sudah menyalip pemasukan. Pelan-pelan dulu, ya!"
-        : "Ada budget atau utang yang perlu dicek, nih.",
+        : jarBroken
+          ? `Toples hari ini jebol ${formatCurrency(-sisaToday, "IDR", intlLocale)}. Besok jatahnya menyesuaikan, ya.`
+          : expenseToday > 0 && jarRatio < 0.25
+            ? "Toplesnya tinggal sedikit. Pelan-pelan jajannya, ya!"
+            : "Ada budget atau utang yang perlu dicek, nih.",
       "Tahan checkout dulu, ya.",
       jatahLine,
     ],
@@ -236,18 +254,37 @@ export function DashboardContent({
       />
 
       {/* Hero: daily budget */}
-      <section className="relative overflow-hidden rounded-cartoon border-3 border-line bg-primary p-5 text-ink shadow-cartoon-lg lg:col-span-2 lg:flex lg:min-h-[176px] lg:flex-col lg:justify-between lg:px-6">
-        <div className="flex items-center justify-between gap-3 lg:justify-start">
-          <span className="text-xs font-black uppercase tracking-[0.1em]">Budget harian tersisa</span>
-          <span className="rounded-full border-2.5 border-ink bg-white px-2.5 py-0.5 text-xs font-black">
-            Hari {cycle.dayIndex}/{cycle.length}
-          </span>
+      <section className="relative overflow-hidden rounded-cartoon border-3 border-line bg-primary p-5 text-ink shadow-cartoon-lg lg:col-span-2 lg:px-6">
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-black uppercase tracking-[0.1em]">Sisa jatah hari ini</span>
+              <span className="rounded-full border-2.5 border-ink bg-white px-2.5 py-0.5 text-xs font-black">
+                Hari {cycle.dayIndex}/{cycle.length}
+              </span>
+            </div>
+            <p
+              className={cn(
+                "mt-3 break-words font-display text-[clamp(30px,10vw,44px)] font-bold leading-none lg:text-[48px]",
+                jarBroken && "text-[#b3122e]"
+              )}
+            >
+              {jarBroken ? "−" : ""}
+              {formatCurrency(Math.abs(sisaToday), "IDR", intlLocale)}
+            </p>
+            <p className="mt-2 text-sm font-extrabold">
+              dari {formatCurrency(jatahToday, "IDR", intlLocale)}
+              {expenseToday > 0 ? ` · keluar ${formatCurrency(expenseToday, "IDR", intlLocale)}` : ""}
+            </p>
+            <p className="mt-2 hidden text-sm font-extrabold lg:block">{mascotLine}</p>
+          </div>
+          <JatahJar
+            ratio={jarRatio}
+            broken={jarBroken}
+            className="mt-6 w-24 lg:mt-12 lg:w-[120px]"
+            topper={<LiveMascot size={52} mood={mascotMood} className="hidden lg:block" />}
+          />
         </div>
-        <p className="mt-3 font-display text-[44px] font-bold leading-none lg:mt-0 lg:text-[52px]">
-          {formatCurrency(dailyBudgetRemaining, "IDR", intlLocale)}
-        </p>
-        <p className="mt-2 hidden pr-32 text-sm font-extrabold lg:block">{mascotLine}</p>
-        <LiveMascot size={110} mood={mascotMood} className="absolute right-5 top-8 hidden lg:block" />
 
         {/* Income / expense chips (mobile) */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:hidden">
