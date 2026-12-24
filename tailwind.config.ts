@@ -142,6 +142,17 @@ module.exports = {
         "koin-drip": { from: { transform: "translateY(-4px)", opacity: "1" }, to: { transform: "translateY(10px)", opacity: "0" } },
         "koin-zzz": { from: { transform: "translate(0, 0)", opacity: "1" }, to: { transform: "translate(14px, -30px)", opacity: "0" } },
         "koin-pop": { from: { transform: "scale(0.6)", opacity: "0" }, to: { transform: "scale(1)", opacity: "1" } },
+        "koin-fly": {
+          "0%": { transform: "translate(0, 0) rotate(0deg)", opacity: "1" },
+          "100%": { transform: "translate(-90px, -50px) rotate(-540deg)", opacity: "0" },
+        },
+        "koin-rain": {
+          "0%": { transform: "translateY(-140px)", opacity: "0" },
+          "15%": { opacity: "1" },
+          "85%": { opacity: "1" },
+          "100%": { transform: "translateY(0)", opacity: "0" },
+        },
+        "koin-wobble": { "0%, 100%": { transform: "rotate(0deg)" }, "25%": { transform: "rotate(-5deg)" }, "75%": { transform: "rotate(5deg)" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -162,6 +173,9 @@ module.exports = {
         "koin-zzz": "koin-zzz 2.4s ease-out infinite",
         "koin-pop": "koin-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both",
         "koin-spin": "spin 14s linear infinite",
+        "koin-fly": "koin-fly 0.9s cubic-bezier(0.2, 0.7, 0.4, 1) both",
+        "koin-rain": "koin-rain 0.8s ease-in both",
+        "koin-wobble": "koin-wobble 0.45s ease-in-out",
       },
     },
   },
