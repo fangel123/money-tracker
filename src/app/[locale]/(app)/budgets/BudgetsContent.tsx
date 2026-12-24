@@ -22,6 +22,9 @@ import { CategorySticker } from "@/components/common/CategorySticker";
 import { PageHeader } from "@/components/common/PageHeader";
 import { HeroCard, CartoonBar } from "@/components/common/HeroCard";
 import { StatCard } from "@/components/common/StatCard";
+import { Jar } from "@/components/common/Jar";
+import { MascotBubble } from "@/components/common/MascotBubble";
+import type { MascotMood } from "@/components/common/Mascot";
 
 interface BudgetsContentProps {
   locale: "id" | "en";
@@ -127,6 +130,28 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
   today.setHours(0, 0, 0, 0);
   const daysLeft = Math.max(1, Math.round((periodEnd.getTime() - today.getTime()) / 86_400_000));
 
+  // Koin mengomentari budget yang paling gawat
+  const ranked = [...filteredBudgets]
+    .map((b) => ({ b, pct: Number(b.amount) > 0 ? (Number(b.spent || 0) / Number(b.amount)) * 100 : 0 }))
+    .sort((x, y) => y.pct - x.pct);
+  const worst = ranked[0];
+  const over = ranked.filter((r) => r.pct > 100);
+  const near = ranked.filter((r) => r.pct <= 100 && r.pct >= (r.b.alert_threshold || 0.8) * 100);
+  const budgetMood: MascotMood = over.length > 0 ? "worried" : near.length > 0 ? "worried" : "happy";
+  const nameOf = (b: Budget) => b.category?.name || "Kategori";
+  const budgetLines =
+    filteredBudgets.length === 0
+      ? ["Belum ada toples budget. Bikin satu, yuk!", "Mulai dari yang paling sering jajan, misalnya Makan."]
+      : [
+          over.length > 0
+            ? `Toples ${nameOf(over[0].b)} jebol ${formatCurrency(Number(over[0].b.spent || 0) - Number(over[0].b.amount), "IDR", locale)}.`
+            : near.length > 0
+              ? `Toples ${nameOf(near[0].b)} tinggal ${formatCurrency(Math.max(0, Number(near[0].b.amount) - Number(near[0].b.spent || 0)), "IDR", locale)}. Pelan-pelan, ya!`
+              : `Semua toples masih aman. Paling banyak terpakai: ${nameOf(worst.b)} (${Math.round(worst.pct)}%).`,
+          `Total sisa ${formatCurrency(totalRemaining, "IDR", locale)}, kira-kira ${formatCurrency(Math.floor(totalRemaining / daysLeft), "IDR", locale)} per hari.`,
+          "Batas tiap toples bisa diubah lewat tombol titik tiga.",
+        ];
+
   const periodPills = (
     <div className="flex gap-2 overflow-x-auto scrollbar-hide">
       {(["weekly", "monthly", "yearly"] as const).map((period) => (
@@ -160,6 +185,8 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
         }
       />
 
+      <MascotBubble mood={budgetMood} lines={budgetLines} size={64} className="lg:max-w-3xl" />
+
       {/* Summary Card */}
       {filteredBudgets.length > 0 && (
         <HeroCard
@@ -167,6 +194,14 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
           label={`Total budget ${t(`list.${currentPeriod}`).toLowerCase()}`}
           value={formatCurrency(totalBudgetSpent, "IDR", locale)}
           className="lg:hidden"
+          aside={
+            <Jar
+              ratio={totalBudgetAmount > 0 ? totalRemaining / totalBudgetAmount : 0}
+              broken={totalBudgetProgress > 100}
+              label={`Total sisa budget ${Math.round(totalBudgetAmount > 0 ? (totalRemaining / totalBudgetAmount) * 100 : 0)}%`}
+              className="w-20"
+            />
+          }
         >
           <p className="mt-1.5 text-sm font-extrabold">dari total {formatCurrency(totalBudgetAmount, "IDR", locale)}</p>
           <div className="mt-4 flex items-center gap-3">
@@ -336,16 +371,25 @@ function BudgetCard({
         </DropdownMenu>
       </div>
 
-      <p className={cn("font-display text-[28px] font-bold leading-none", isOverBudget && "text-expense")}>
-        {formatCurrency(spent, "IDR", locale)}
-      </p>
-      <p className="-mt-1 text-[13px] font-extrabold text-muted-foreground">
-        dari {formatCurrency(budget.amount, "IDR", locale)} · sisa {formatCurrency(Math.max(remaining, 0), "IDR", locale)}
-      </p>
-
-      <div className="flex items-center gap-2.5">
-        <CartoonBar percent={progress} color={isOverBudget || isNearLimit ? status.color : budget.category?.color ? `color-mix(in srgb, ${budget.category.color} 55%, #ffffff)` : "#c8f031"} />
-        <span className="w-11 text-right text-sm font-black">{Math.round(progress)}%</span>
+      <div className="flex items-end gap-4">
+        <Jar
+          ratio={budget.amount > 0 ? Math.max(remaining, 0) / budget.amount : 0}
+          broken={isOverBudget}
+          fill={isNearLimit ? "#ffb86b" : budget.category?.color ? `color-mix(in srgb, ${budget.category.color} 60%, #ffffff)` : "#ffd447"}
+          lid={budget.category?.color || "#ffb86b"}
+          coins={false}
+          label={`Toples ${budget.category?.name || "Kategori"}, sisa ${Math.max(0, Math.round(100 - progress))}%`}
+          className="w-[68px]"
+        />
+        <div className="min-w-0 flex-1 pb-1">
+          <p className="text-xs font-black uppercase tracking-[0.08em] text-muted-foreground">{isOverBudget ? "Jebol" : "Sisa"}</p>
+          <p className={cn("font-display text-[28px] font-bold leading-none", isOverBudget && "text-expense")}>
+            {formatCurrency(Math.abs(remaining), "IDR", locale)}
+          </p>
+          <p className="mt-1 text-[13px] font-extrabold text-muted-foreground">
+            terpakai {formatCurrency(spent, "IDR", locale)} dari {formatCurrency(budget.amount, "IDR", locale)} ({Math.round(progress)}%)
+          </p>
+        </div>
       </div>
     </div>
   );

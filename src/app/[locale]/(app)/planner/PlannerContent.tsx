@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot } from "@/components/common/LiveMascot";
+import { MascotBubble } from "@/components/common/MascotBubble";
 import { CheckSquare, Plus, Trash2, CheckCircle2, ChevronRight, Activity, MoreVertical, Edit, Copy } from "lucide-react";
 import { CartoonBar } from "@/components/common/HeroCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -353,6 +354,16 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
     <div className="space-y-5 pb-4">
       <PageHeader title="Rencana Bulanan" description="Proyeksi & realisasi bulanan dalam 1 klik" />
 
+      <MascotBubble
+        mood="happy"
+        size={64}
+        className="lg:max-w-3xl"
+        lines={[
+          "Rencanakan dulu, baru belanja.",
+          "Tandai item yang sudah dibayar, nanti langsung tercatat jadi transaksi.",
+        ]}
+      />
+
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
         {initialPlanners.map((p: any) => (
@@ -374,7 +385,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
 
       {!activePlanner ? (
         <div className="flex flex-col items-center justify-center rounded-cartoon border-3 border-line bg-card py-14 text-center shadow-cartoon animate-in fade-in">
-          <Mascot size={88} mood="worried" className="mb-3 -rotate-6" />
+          <LiveMascot size={88} mood="sleepy" className="mb-3 -rotate-6" />
           <h2 className="font-display text-xl font-semibold">Belum ada Rencana</h2>
           <p className="text-muted-foreground text-sm mt-2 max-w-sm mx-auto">
             Buat tab bulan baru untuk mulai merencanakan pengeluaran Anda.

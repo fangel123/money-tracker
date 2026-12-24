@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowDownLeft, ArrowUpRight, PiggyBank, CalendarDays } from "lucide-react";
 import { cn, formatCurrency, getPeriodRange } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
-import { Mascot } from "@/components/common/Mascot";
+import { LiveMascot } from "@/components/common/LiveMascot";
 import { StatCard } from "@/components/common/StatCard";
 import { CategorySticker } from "@/components/common/CategorySticker";
 
@@ -227,7 +227,7 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
           </section>
           {top && (
             <section className="flex items-center gap-3 rounded-cartoon border-3 border-line bg-cartoon-orange p-4 text-ink shadow-cartoon">
-              <Mascot size={52} mood={topShare >= 50 ? "worried" : "happy"} className="shrink-0" />
+              <LiveMascot size={52} mood={topShare >= 50 ? "worried" : "happy"} />
               <p className="text-[13px] font-extrabold">
                 {top.name} makan {topShare}% pengeluaran {meta.noun}.{" "}
                 {topShare >= 50 ? `Coba kasih budget ${top.name}, yuk!` : "Pengeluaranmu cukup merata 👍"}

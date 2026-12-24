@@ -21,6 +21,7 @@ import { DynamicIcon } from "@/components/common/DynamicIcon";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import { stickerTilt } from "@/components/common/Sticker";
 import { PageHeader } from "@/components/common/PageHeader";
+import { MascotBubble } from "@/components/common/MascotBubble";
 
 interface CategoriesContentProps {
   locale: "id" | "en";
@@ -161,6 +162,17 @@ export function CategoriesContent({ locale, userId, initialCategories }: Categor
         title="Kategori"
         description={t("header.description")}
         action={<div className="lg:hidden">{newButton}</div>}
+      />
+
+      <MascotBubble
+        mood="happy"
+        size={64}
+        className="lg:max-w-3xl"
+        lines={[
+          "Kategori yang rapi bikin aku makin jago menebak waktu kamu catat cepat.",
+          "Kasih warna dan ikon beda tiap kategori biar statistiknya gampang dibaca.",
+          "Kategori yang jarang dipakai boleh dihapus. Transaksi lamanya tetap aman.",
+        ]}
       />
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-5">

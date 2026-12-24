@@ -9,8 +9,8 @@ import { Link } from "@/i18n/navigation";
 import { Transaction, Account, Budget, Category, User } from "@/types/domain";
 import type { MascotMood } from "@/components/common/Mascot";
 import { LiveMascot } from "@/components/common/LiveMascot";
-import { MascotBubble } from "@/components/dashboard/MascotBubble";
-import { JatahJar } from "@/components/dashboard/JatahJar";
+import { MascotBubble } from "@/components/common/MascotBubble";
+import { Jar } from "@/components/common/Jar";
 import { Sticker, stickerTilt } from "@/components/common/Sticker";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
@@ -278,9 +278,10 @@ export function DashboardContent({
             </p>
             <p className="mt-2 hidden text-sm font-extrabold lg:block">{mascotLine}</p>
           </div>
-          <JatahJar
+          <Jar
             ratio={jarRatio}
             broken={jarBroken}
+            label={`Toples jatah hari ini, sisa ${Math.round(jarRatio * 100)}%`}
             className="mt-6 w-24 lg:mt-12 lg:w-[120px]"
             topper={<LiveMascot size={52} mood={mascotMood} className="hidden lg:block" />}
           />

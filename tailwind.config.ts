@@ -153,6 +153,7 @@ module.exports = {
           "100%": { transform: "translateY(0)", opacity: "0" },
         },
         "koin-wobble": { "0%, 100%": { transform: "rotate(0deg)" }, "25%": { transform: "rotate(-5deg)" }, "75%": { transform: "rotate(5deg)" } },
+        "koin-page": { from: { opacity: "0", transform: "translateY(10px)" }, to: { opacity: "1", transform: "translateY(0)" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -176,6 +177,8 @@ module.exports = {
         "koin-fly": "koin-fly 0.9s cubic-bezier(0.2, 0.7, 0.4, 1) both",
         "koin-rain": "koin-rain 0.8s ease-in both",
         "koin-wobble": "koin-wobble 0.45s ease-in-out",
+        // backwards (bukan both): setelah selesai tidak menyisakan transform, supaya elemen fixed di halaman tetap menempel ke layar
+        "koin-page": "koin-page 0.35s ease-out backwards",
       },
     },
   },

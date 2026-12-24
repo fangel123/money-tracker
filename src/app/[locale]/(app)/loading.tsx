@@ -5,7 +5,7 @@ export default function AppLoading() {
   return (
     <div className="space-y-5 pb-4" role="status" aria-label="Memuat">
       <div className="flex items-center gap-3">
-        <Mascot size={44} className="animate-bounce" />
+        <Mascot size={44} motion="blink" className="motion-safe:animate-bounce" />
         <span className="text-sm font-black text-muted-foreground">Sebentar ya, Koin lagi ngambil datamu…</span>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
