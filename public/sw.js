@@ -4,9 +4,9 @@
  *   pribadi tertinggal di cache dan angka selalu terbaru.
  * - Kalau offline saat membuka halaman → tampilkan /offline.html.
  */
-const VERSION = "koin-v2";
+const VERSION = "koin-v3";
 const STATIC_CACHE = `${VERSION}-static`;
-const PRECACHE = ["/offline.html", "/icon.svg?v=koin", "/icon-192.png?v=koin", "/icon-512.png?v=koin"];
+const PRECACHE = ["/offline.html", "/icon.svg?v=quest", "/icon-192.png?v=quest", "/icon-512.png?v=quest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));

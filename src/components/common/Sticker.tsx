@@ -1,23 +1,23 @@
 import { cn } from "@/lib/utils";
 
 const SIZES = {
-  sm: "h-9 w-9 rounded-xl [&_svg]:h-4 [&_svg]:w-4",
-  md: "h-11 w-11 rounded-[14px] [&_svg]:h-5 [&_svg]:w-5",
-  lg: "h-14 w-14 rounded-[18px] [&_svg]:h-6 [&_svg]:w-6",
+  sm: "h-9 w-9 [&_svg]:h-4 [&_svg]:w-4",
+  md: "h-11 w-11 [&_svg]:h-5 [&_svg]:w-5",
+  lg: "h-14 w-14 [&_svg]:h-6 [&_svg]:w-6",
 } as const;
 
 interface StickerProps {
   /** Any CSS color; it is softened to a pastel so the ink icon stays readable. */
   color?: string | null;
   size?: keyof typeof SIZES;
-  /** Rotation in degrees, for the hand-placed sticker look. */
+  /** Dulu kemiringan stiker; di Koin Quest piksel selalu lurus, jadi diabaikan. */
   tilt?: number;
   className?: string;
   children: React.ReactNode;
 }
 
-/** Icon tile with a thick ink outline — used for categories, menu items and accounts. */
-export function Sticker({ color, size = "md", tilt = 0, className, children }: StickerProps) {
+/** Kotak ikon (seperti slot item di game) — untuk kategori, menu, dan akun. */
+export function Sticker({ color, size = "md", className, children }: StickerProps) {
   return (
     <span
       className={cn(
@@ -26,8 +26,7 @@ export function Sticker({ color, size = "md", tilt = 0, className, children }: S
         className
       )}
       style={{
-        background: color ? `color-mix(in srgb, ${color} 55%, #ffffff)` : "#ffffff",
-        transform: tilt ? `rotate(${tilt}deg)` : undefined,
+        background: color ? `color-mix(in srgb, ${color} 70%, #ffffff)` : "#ffffff",
       }}
     >
       {children}

@@ -53,7 +53,7 @@ export function LiveMascot({ size = 84, mood = "happy", className, onTap, label 
         setJumps((n) => n + 1);
         onTap?.();
       }}
-      className={cn("shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
+      className={cn("shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
     >
       <span key={jumps} className={cn("block origin-bottom", jumps > 0 && "motion-safe:animate-koin-jump")}>
         <Mascot size={size} mood={celebrating ? "celebrate" : mood} motion="full" />

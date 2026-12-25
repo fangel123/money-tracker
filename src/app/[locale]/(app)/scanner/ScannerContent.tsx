@@ -140,7 +140,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* Drop zone / preview */}
         {!image ? (
-          <div className="relative flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-[28px] border-3 border-dashed border-line bg-card px-6 py-10 text-center lg:min-h-[600px]">
+          <div className="relative flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-none border-3 border-dashed border-line bg-card px-6 py-10 text-center lg:min-h-[600px]">
             {[
               "left-4 top-4 border-l-[6px] border-t-[6px] rounded-tl-2xl",
               "right-4 top-4 border-r-[6px] border-t-[6px] rounded-tr-2xl",
@@ -149,7 +149,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
             ].map((pos) => (
               <span key={pos} className={`absolute h-11 w-11 border-cartoon-lime ${pos}`} aria-hidden="true" />
             ))}
-            <LiveMascot size={130} className="-rotate-6" />
+            <LiveMascot size={128} />
             <div>
               <h3 className="font-display text-2xl font-bold lg:text-[28px]">Foto struk belanjamu</h3>
               <p className="mx-auto mt-1.5 max-w-sm text-sm font-bold text-muted-foreground lg:text-[15px]">
@@ -182,7 +182,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
         {/* Result */}
         <section className="flex flex-col gap-4 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
           <div className="flex items-center gap-2.5">
-            <Sticker color="#c9b6ff" tilt={-4}>
+            <Sticker color="#b49cff" tilt={-4}>
               <Sparkles />
             </Sticker>
             <h2 className="font-display text-xl font-semibold">Hasil bacaan AI</h2>
@@ -205,15 +205,15 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
             <>
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="scan-note" className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">Toko / catatan</Label>
+                  <Label htmlFor="scan-note" className="font-pixel text-[9px] uppercase text-muted-foreground">Toko / catatan</Label>
                   <Input id="scan-note" className="mt-1.5" value={form.note} onChange={(e) => update({ note: e.target.value })} />
                 </div>
                 <div>
-                  <Label htmlFor="scan-date" className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">Tanggal</Label>
+                  <Label htmlFor="scan-date" className="font-pixel text-[9px] uppercase text-muted-foreground">Tanggal</Label>
                   <Input id="scan-date" type="date" className="mt-1.5" value={form.date} onChange={(e) => update({ date: e.target.value })} />
                 </div>
                 <div>
-                  <Label htmlFor="scan-amount" className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">Total (Rp)</Label>
+                  <Label htmlFor="scan-amount" className="font-pixel text-[9px] uppercase text-muted-foreground">Total (Rp)</Label>
                   <Input
                     id="scan-amount"
                     type="number"
@@ -225,7 +225,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">Kategori</Label>
+                  <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Kategori</Label>
                   <Select value={form.categoryId} onValueChange={(v) => update({ categoryId: v })}>
                     <SelectTrigger className="mt-1.5 w-full" aria-label="Kategori">
                       <SelectValue placeholder="Pilih kategori" />
@@ -242,7 +242,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
               </div>
 
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">Akun</p>
+                <p className="font-pixel text-[9px] uppercase text-muted-foreground">Akun</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {accounts.map((a) => (
                     <button

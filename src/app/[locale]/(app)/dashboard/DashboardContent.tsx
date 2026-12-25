@@ -10,7 +10,9 @@ import { Transaction, Account, Budget, Category, User } from "@/types/domain";
 import type { MascotMood } from "@/components/common/Mascot";
 import { LiveMascot } from "@/components/common/LiveMascot";
 import { MascotBubble } from "@/components/common/MascotBubble";
-import { Jar } from "@/components/common/Jar";
+import { CartoonBar } from "@/components/common/HeroCard";
+import { PixelCoin } from "@/components/common/pixel";
+import { XP_PER_TRANSACTION, levelFromXp, recordStreak } from "@/lib/quest";
 import { Sticker, stickerTilt } from "@/components/common/Sticker";
 import { CategorySticker } from "@/components/common/CategorySticker";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
@@ -31,12 +33,14 @@ interface DashboardContentProps {
   /** Tanggal gajian (1–31) dari Pengaturan; null = pakai bulan kalender. */
   payday: number | null;
   favorites: QuickFavorite[];
+  /** Jumlah semua catatan sepanjang masa (untuk XP); null kalau gagal dihitung. */
+  transactionCount: number | null;
 }
 
 const MENU_HREFS = ["/budgets", "/scanner", "/goals", "/debts", "/planner", "/statistics", "/ai-advisor", "/accounts"];
 const mainMenuItems = MENU_HREFS.map((href) => NAV_ITEMS.find((item) => item.href === href)!);
 
-const ACCOUNT_COLORS = ["#8fd3ff", "#ffd447", "#9be7c4", "#ff9ebb", "#c9b6ff", "#ffb86b"];
+const ACCOUNT_COLORS = ["#5ad1ff", "#ffd23f", "#7ef0c8", "#ff6fa1", "#b49cff", "#ff9f43"];
 
 const card = "rounded-cartoon border-3 border-line bg-card shadow-cartoon";
 
@@ -50,6 +54,7 @@ export function DashboardContent({
   debtReminders,
   payday,
   favorites,
+  transactionCount,
 }: DashboardContentProps) {
   const ct = useTranslations("common");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -106,9 +111,9 @@ export function DashboardContent({
   const savingsPercent = Math.min(100, Math.round((savingsTotal / (totalBudget * 0.2)) * 100)); // Target 20%
 
   const progressBars = [
-    { label: "Kebutuhan", percent: needsPercent, color: "#c9b6ff", status: needsPercent < 80 ? "Masih aman" : needsPercent < 100 ? "Hati-hati" : "Melebihi target" },
-    { label: "Keinginan", percent: wantsPercent, color: "#ffb86b", status: wantsPercent < 80 ? "Masih aman" : wantsPercent < 100 ? "Hati-hati" : "Melebihi target" },
-    { label: "Tabungan", percent: savingsPercent, color: "#9be7c4", status: savingsPercent > 80 ? "Sangat baik" : "Perlu ditingkatkan" },
+    { label: "Kebutuhan", percent: needsPercent, color: "#b49cff", status: needsPercent < 80 ? "Masih aman" : needsPercent < 100 ? "Hati-hati" : "Melebihi target" },
+    { label: "Keinginan", percent: wantsPercent, color: "#ff9f43", status: wantsPercent < 80 ? "Masih aman" : wantsPercent < 100 ? "Hati-hati" : "Melebihi target" },
+    { label: "Tabungan", percent: savingsPercent, color: "#7ef0c8", status: savingsPercent > 80 ? "Sangat baik" : "Perlu ditingkatkan" },
   ];
 
   // Calendar
@@ -158,14 +163,14 @@ export function DashboardContent({
   const mascotMood: MascotMood = isPaydayToday ? "celebrate" : isTight ? "worried" : daysSinceLastTx >= 3 ? "sleepy" : "happy";
   const jatahLine = `Sisa jatahmu hari ini ${formatCurrency(Math.max(0, sisaToday), "IDR", intlLocale)}.`;
   const mascotLines: string[] = {
-    celebrate: ["Gajian! Yeay! Toples jatahmu sudah diisi ulang.", "Sisihkan buat tabungan dulu, yuk!", jatahLine],
+    celebrate: ["Gajian! Yeay! HP jatahmu terisi penuh lagi.", "Sisihkan buat tabungan dulu, yuk!", jatahLine],
     worried: [
       noMoneyLeft
         ? "Pengeluaran sudah menyalip pemasukan. Pelan-pelan dulu, ya!"
         : jarBroken
-          ? `Toples hari ini jebol ${formatCurrency(-sisaToday, "IDR", intlLocale)}. Besok jatahnya menyesuaikan, ya.`
+          ? `HP hari ini habis, minus ${formatCurrency(-sisaToday, "IDR", intlLocale)}. Besok jatahnya menyesuaikan, ya.`
           : expenseToday > 0 && jarRatio < 0.25
-            ? "Toplesnya tinggal sedikit. Pelan-pelan jajannya, ya!"
+            ? "HP-mu tinggal sedikit. Pelan-pelan jajannya, ya!"
             : "Ada budget atau utang yang perlu dicek, nih.",
       "Tahan checkout dulu, ya.",
       jatahLine,
@@ -182,12 +187,35 @@ export function DashboardContent({
   }[mascotMood];
   const mascotLine = mascotLines[0];
 
+  // Koin Quest: XP dari jumlah catatan, streak dari tanggal catatan, quest harian dari data hari ini
+  const xp = (transactionCount ?? transactions.length) * XP_PER_TRANSACTION;
+  const { level, xpInLevel, xpForNext } = levelFromXp(xp);
+  const streak = recordStreak(transactions.map((tx) => tx.date), today);
+  const todayTransactions = transactions.filter((tx) => tx.date.slice(0, 10) === todayStr);
+  const hpColor = jarBroken || jarRatio <= 0.25 ? "#ff4f6d" : jarRatio <= 0.5 ? "#ffd23f" : "#5ce07a";
+  const playerName = displayName || ct("user");
+
   return (
     <div className="space-y-5 pb-4 lg:grid lg:grid-cols-4 lg:gap-5 lg:space-y-0">
-      {/* Greeting (mobile — desktop shows the page title in the top bar) */}
-      <div className="lg:hidden">
-        <h1 className="font-display text-3xl font-bold leading-tight">Halo, {displayName || ct("user")}!</h1>
-      </div>
+      <h1 className="sr-only lg:hidden">Dashboard</h1>
+
+      {/* HUD pemain: level & XP (10 XP tiap catatan) + total saldo */}
+      <section className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-3 border-line bg-card px-3.5 py-2.5 shadow-cartoon lg:col-span-4 lg:px-5">
+        <span className="row-span-2 shrink-0 border-2 border-ink bg-cartoon-pink px-2 py-1.5 font-pixel text-[9px] leading-none text-ink">LV {level}</span>
+        <p className="truncate font-pixel text-[10px] uppercase leading-normal">{playerName}</p>
+        <Link href="/accounts" className="flex items-center gap-1.5 justify-self-end" aria-label={`Total saldo ${formatCurrency(totalBalance, "IDR", intlLocale)}`}>
+          <PixelCoin className="h-4 w-4" />
+          <span className="font-display text-xl leading-none dark:text-cartoon-yellow">{new Intl.NumberFormat(intlLocale).format(totalBalance)}</span>
+        </Link>
+        <div className="col-span-2 flex items-center gap-2" title={`${XP_PER_TRANSACTION} XP tiap catatan`}>
+          <div className="min-w-0 flex-1" role="img" aria-label={`XP ${xpInLevel} dari ${xpForNext} menuju level ${level + 1}`}>
+            <CartoonBar percent={(xpInLevel / xpForNext) * 100} color="#5ad1ff" className="h-3 gap-px p-[2px]" />
+          </div>
+          <span className="shrink-0 font-display text-base leading-none text-muted-foreground">
+            {xpInLevel}/{xpForNext} XP
+          </span>
+        </div>
+      </section>
 
       {/* Mascot bubble (mobile) */}
       <MascotBubble mood={mascotMood} lines={mascotLines} className="lg:hidden" />
@@ -200,7 +228,7 @@ export function DashboardContent({
               key={`budget-${b.id}`}
               href="/budgets"
               className={cn(
-                "flex items-center gap-3 rounded-[20px] border-3 border-line p-3.5 text-ink shadow-cartoon-sm transition-transform hover:-translate-y-px lg:min-w-[300px] lg:flex-1",
+                "flex items-center gap-3 rounded-none border-3 border-line p-3.5 text-ink shadow-cartoon-sm transition-transform hover:-translate-y-px lg:min-w-[300px] lg:flex-1",
                 b.percent >= 100 ? "bg-cartoon-red" : "bg-cartoon-orange"
               )}
             >
@@ -224,7 +252,7 @@ export function DashboardContent({
                 key={`debt-${d.id}`}
                 href="/debts"
                 className={cn(
-                  "flex items-center gap-3 rounded-[20px] border-3 border-line p-3.5 text-ink shadow-cartoon-sm transition-transform hover:-translate-y-px lg:min-w-[300px] lg:flex-1",
+                  "flex items-center gap-3 rounded-none border-3 border-line p-3.5 text-ink shadow-cartoon-sm transition-transform hover:-translate-y-px lg:min-w-[300px] lg:flex-1",
                   isOverdue ? "bg-cartoon-red" : "bg-cartoon-yellow"
                 )}
               >
@@ -253,55 +281,108 @@ export function DashboardContent({
         initialFavorites={favorites}
       />
 
-      {/* Hero: daily budget */}
-      <section className="relative overflow-hidden rounded-cartoon border-3 border-line bg-primary p-5 text-ink shadow-cartoon-lg lg:col-span-2 lg:px-6">
-        <div className="flex items-end gap-3">
+      {/* Hero: bar HP jatah hari ini */}
+      <section className="relative overflow-hidden border-3 border-line bg-card shadow-cartoon-lg lg:col-span-2">
+        <div className="flex items-center justify-between gap-2 border-b-3 border-line bg-primary px-4 py-1.5 text-ink">
+          <span className="font-pixel text-[9px] uppercase">Sisa jatah hari ini</span>
+          <span className="font-display text-lg leading-none">
+            Hari {cycle.dayIndex}/{cycle.length}
+          </span>
+        </div>
+        <div className="flex items-end gap-4 p-4 lg:p-5">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-[0.1em]">Sisa jatah hari ini</span>
-              <span className="rounded-full border-2.5 border-ink bg-white px-2.5 py-0.5 text-xs font-black">
-                Hari {cycle.dayIndex}/{cycle.length}
-              </span>
+            <div role="img" aria-label={jarBroken ? "HP jatah hari ini habis" : `HP jatah hari ini, sisa ${Math.round(jarRatio * 100)}%`}>
+              <CartoonBar percent={jarRatio * 100} color={hpColor} className="h-[26px]" />
             </div>
-            <p
-              className={cn(
-                "mt-3 break-words font-display text-[clamp(30px,10vw,44px)] font-bold leading-none lg:text-[48px]",
-                jarBroken && "text-[#b3122e]"
-              )}
-            >
-              {jarBroken ? "−" : ""}
-              {formatCurrency(Math.abs(sisaToday), "IDR", intlLocale)}
+            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p className={cn("break-words font-display text-[clamp(34px,11vw,48px)] leading-none", jarBroken && "text-expense")}>
+                {jarBroken ? "−" : ""}
+                {formatCurrency(Math.abs(sisaToday), "IDR", intlLocale)}
+              </p>
+              <p className="font-display text-xl leading-none text-muted-foreground">/ {formatCurrency(jatahToday, "IDR", intlLocale)} HP</p>
+            </div>
+            <p className="mt-2 text-sm font-semibold text-muted-foreground">
+              {jarBroken
+                ? "HP habis! Besok jatahnya menyesuaikan."
+                : expenseToday > 0
+                  ? `Keluar ${formatCurrency(expenseToday, "IDR", intlLocale)} hari ini`
+                  : "Belum ada pengeluaran hari ini"}
             </p>
-            <p className="mt-2 text-sm font-extrabold">
-              dari {formatCurrency(jatahToday, "IDR", intlLocale)}
-              {expenseToday > 0 ? ` · keluar ${formatCurrency(expenseToday, "IDR", intlLocale)}` : ""}
-            </p>
-            <p className="mt-2 hidden text-sm font-extrabold lg:block">{mascotLine}</p>
+            <p className="mt-2 hidden text-sm font-semibold lg:block">{mascotLine}</p>
           </div>
-          <Jar
-            ratio={jarRatio}
-            broken={jarBroken}
-            label={`Toples jatah hari ini, sisa ${Math.round(jarRatio * 100)}%`}
-            className="mt-6 w-24 lg:mt-12 lg:w-[120px]"
-            topper={<LiveMascot size={52} mood={mascotMood} className="hidden lg:block" />}
-          />
+          <LiveMascot size={80} mood={mascotMood} className="hidden lg:block" />
         </div>
 
         {/* Income / expense chips (mobile) */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:hidden">
-          <StatChip label="Masuk" value={formatCurrency(income, "IDR", intlLocale)} color="#9be7c4" up />
-          <StatChip label="Keluar" value={formatCurrency(expense, "IDR", intlLocale)} color="#ff9ebb" />
+        <div className="grid grid-cols-2 gap-2.5 px-4 pb-4 lg:hidden">
+          <StatChip label="Masuk" value={formatCurrency(income, "IDR", intlLocale)} color="#7ef0c8" up />
+          <StatChip label="Keluar" value={formatCurrency(expense, "IDR", intlLocale)} color="#ff6fa1" />
         </div>
       </section>
 
       {/* Income / expense cards (desktop) */}
-      <StatCard label="Pemasukan" value={formatCurrency(income, "IDR", intlLocale)} note={periodLabel} color="#9be7c4" up />
+      <StatCard label="Pemasukan" value={formatCurrency(income, "IDR", intlLocale)} note={periodLabel} color="#7ef0c8" up />
       <StatCard
         label="Pengeluaran"
         value={formatCurrency(expense, "IDR", intlLocale)}
         note={income > 0 ? `${Math.round((expense / income) * 100)}% dari pemasukan` : periodLabel}
-        color="#ff9ebb"
+        color="#ff6fa1"
       />
+
+      {/* Quest harian */}
+      <section className={cn(card, "overflow-hidden lg:col-span-2")}>
+        <div className="flex items-center justify-between gap-2 border-b-3 border-line bg-cartoon-yellow px-4 py-1.5 text-ink">
+          <h2 className="font-pixel text-[9px] uppercase">Quest harian</h2>
+          <span className="font-display text-lg leading-none">+{XP_PER_TRANSACTION} XP / catatan</span>
+        </div>
+        <div className="space-y-3 p-4 lg:p-5">
+          <div>
+            <div className="flex items-baseline justify-between gap-2 font-display text-xl leading-none">
+              <span>Catat 7 hari berturut-turut</span>
+              <span className="text-muted-foreground">{Math.min(streak, 7)}/7</span>
+            </div>
+            <div className="mt-2 grid grid-cols-7 gap-1" role="img" aria-label={`Streak ${streak} hari`}>
+              {Array.from({ length: 7 }, (_, i) => (
+                <span key={i} className={cn("h-3", i < Math.min(streak, 7) ? "bg-cartoon-yellow shadow-[inset_0_2px_0_rgb(255_255_255/0.5)]" : "bg-segment")} />
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs font-semibold text-muted-foreground">
+              {streak === 0 ? "Mulai streak dengan satu catatan hari ini." : streak >= 7 ? `Streak ${streak} hari. Quest selesai!` : `Streak ${streak} hari, lanjutkan!`}
+            </p>
+          </div>
+          <QuestCheck done={todayTransactions.length > 0} label="Catat minimal 1 transaksi hari ini" />
+          <QuestCheck done={!jarBroken} label="Jaga HP jatah hari ini tidak habis" />
+        </div>
+      </section>
+
+      {/* Log hari ini (gaya terminal) */}
+      <section className={cn(card, "p-4 lg:col-span-2 lg:p-5")}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-pixel text-[9px] uppercase text-muted-foreground">Log hari ini</h2>
+          <Link href="/transactions" className="font-pixel text-[8px] uppercase hover:underline">
+            {ct("viewAll")}
+          </Link>
+        </div>
+        {todayTransactions.length === 0 ? (
+          <p className="mt-2 flex items-center gap-1.5 font-display text-xl leading-tight text-muted-foreground">
+            &gt; belum ada catatan hari ini
+            <span aria-hidden="true" className="h-4 w-2 bg-current motion-safe:animate-koin-cursor" />
+          </p>
+        ) : (
+          <ul className="mt-2 font-display text-xl leading-tight">
+            {todayTransactions.slice(0, 6).map((tx) => (
+              <li key={tx.id} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate">&gt; {logLabel(tx, accounts, categories)}</span>
+                <span className={cn("shrink-0", tx.type === "income" ? "text-income" : tx.type === "expense" ? "text-expense" : "text-muted-foreground")}>
+                  {tx.type === "income" ? "+" : tx.type === "expense" ? "−" : ""}
+                  {formatCurrency(Number(tx.amount), "IDR", intlLocale)}
+                </span>
+              </li>
+            ))}
+            {todayTransactions.length > 6 && <li className="text-muted-foreground">… +{todayTransactions.length - 6} lagi</li>}
+          </ul>
+        )}
+      </section>
 
       {/* Main menu (mobile — desktop uses the sidebar) */}
       <section className={cn(card, "p-4 lg:hidden")}>
@@ -371,7 +452,7 @@ export function DashboardContent({
         <section className={cn(card, "p-5")}>
           <div className="mb-4 flex items-center gap-3.5">
             <div className="flex h-14 w-14 flex-col items-center justify-center rounded-full border-3 border-line bg-background">
-              <span className="text-[10px] font-black uppercase leading-none text-muted-foreground">Hari</span>
+              <span className="font-pixel text-[7px] uppercase leading-none text-muted-foreground">Hari</span>
               <span className="font-display text-lg font-bold leading-none">{cycle.dayIndex}</span>
             </div>
             <div>
@@ -391,12 +472,7 @@ export function DashboardContent({
                   </span>
                   <span>{bar.percent}%</span>
                 </div>
-                <div className="h-[18px] overflow-hidden rounded-full border-2.5 border-line bg-background">
-                  <div
-                    className="h-full border-r-2.5 border-ink transition-all duration-500"
-                    style={{ width: `${bar.percent}%`, background: bar.color, borderRightWidth: bar.percent === 0 ? 0 : undefined }}
-                  />
-                </div>
+                <CartoonBar percent={bar.percent} color={bar.color} />
               </div>
             ))}
           </div>
@@ -412,7 +488,7 @@ export function DashboardContent({
               <Link
                 key={a.id}
                 href="/accounts"
-                className="flex items-center gap-2.5 rounded-[18px] border-2.5 border-line bg-background px-3.5 py-3"
+                className="flex items-center gap-2.5 rounded-none border-2.5 border-line bg-background px-3.5 py-3"
               >
                 <Sticker color={ACCOUNT_COLORS[i % ACCOUNT_COLORS.length]} size="sm" className="font-display text-base font-bold">
                   {a.name.charAt(0).toUpperCase()}
@@ -467,7 +543,7 @@ function StatChip({ label, value, color, up }: { label: string; value: string; c
   const Icon = up ? ArrowUp : ArrowDown;
   return (
     <div className="flex flex-col gap-1 rounded-2xl border-2.5 border-ink bg-card px-3 py-2.5 text-card-foreground">
-      <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider">
+      <span className="flex items-center gap-1.5 font-pixel text-[8px] uppercase">
         <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-ink text-ink" style={{ background: color }}>
           <Icon className="h-3 w-3" strokeWidth={3.5} />
         </span>
@@ -483,7 +559,7 @@ function StatCard({ label, value, note, color, up }: { label: string; value: str
   return (
     <section className={cn(card, "hidden flex-col justify-between p-5 lg:flex")}>
       <div className="flex items-center justify-between">
-        <span className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">{label}</span>
+        <span className="font-pixel text-[9px] uppercase text-muted-foreground">{label}</span>
         <Sticker color={color} size="md" tilt={up ? -4 : 4}>
           <Icon />
         </Sticker>
@@ -560,7 +636,7 @@ function CalendarGrid({
 }) {
   return (
     <div>
-      <p className="mb-3 text-xs font-black uppercase tracking-widest text-muted-foreground">{monthLabel}</p>
+      <p className="mb-3 font-pixel text-[9px] uppercase text-muted-foreground">{monthLabel}</p>
       <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-xs font-black text-muted-foreground">
         <div>SN</div><div>SL</div><div>RB</div><div>KM</div><div>JM</div><div>SB</div><div>MG</div>
       </div>
@@ -601,4 +677,32 @@ function CalendarGrid({
       </div>
     </div>
   );
+}
+
+function QuestCheck({ done, label }: { done: boolean; label: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span
+        className={cn("flex h-5 w-5 shrink-0 items-center justify-center border-2 border-line", done ? "bg-primary text-ink" : "bg-background")}
+        aria-hidden="true"
+      >
+        {done && (
+          <svg viewBox="0 0 7 6" shapeRendering="crispEdges" className="w-3 fill-current">
+            <path d="M6 0h1v2H6zM5 2h1v1H5zM4 3h1v1H4zM3 4h1v1H3zM2 5h1v1H2zM1 4h1v1H1zM0 3h1v1H0z" />
+          </svg>
+        )}
+      </span>
+      <span className={cn("text-sm font-semibold", done && "text-muted-foreground")}>{label}</span>
+      <span className="sr-only">{done ? "(selesai)" : "(belum)"}</span>
+    </div>
+  );
+}
+
+function logLabel(tx: Transaction, accounts: Account[], categories: Category[]) {
+  if (tx.type === "transfer") {
+    const from = accounts.find((a) => a.id === tx.account_id)?.name ?? "?";
+    const to = accounts.find((a) => a.id === tx.to_account_id)?.name ?? "?";
+    return `${from} → ${to}`;
+  }
+  return tx.note?.trim() || categories.find((c) => c.id === tx.category_id)?.name || "Transaksi";
 }

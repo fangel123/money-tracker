@@ -23,10 +23,10 @@ const INITIAL_MSG: ChatMessage = {
 };
 
 const SUGGESTIONS = [
-  { text: "Berapa sisa budget bulan ini?", color: "#ffd447" },
-  { text: "Kapan goal terdekatku tercapai?", color: "#9be7c4" },
-  { text: "Ringkas pengeluaran bulan ini", color: "#8fd3ff" },
-  { text: "Tips hemat transport", color: "#ffb86b" },
+  { text: "Berapa sisa budget bulan ini?", color: "#ffd23f" },
+  { text: "Kapan goal terdekatku tercapai?", color: "#7ef0c8" },
+  { text: "Ringkas pengeluaran bulan ini", color: "#5ad1ff" },
+  { text: "Tips hemat transport", color: "#ff9f43" },
 ];
 
 // Data yang dikirim ke AI oleh /api/ai/advisor
@@ -145,11 +145,11 @@ export function AIAdvisorContent({ user }: { user: any }) {
       <div ref={chatRef} className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((msg, i) => (
           <div key={i} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            {msg.role !== 'user' && <Mascot size={36} motion="blink" className="mb-1 hidden sm:block" />}
+            {msg.role !== 'user' && <Mascot size={32} motion="blink" className="mb-1 hidden sm:block" />}
             <div className={`max-w-[80%] border-3 px-4 py-3 ${
               msg.role === 'user' 
-                ? 'rounded-[20px] rounded-br-md border-ink bg-primary text-ink shadow-cartoon-sm' 
-                : 'rounded-[20px] rounded-bl-md border-line bg-background text-foreground'
+                ? 'rounded-none rounded-br-md border-ink bg-primary text-ink shadow-cartoon-sm' 
+                : 'rounded-none rounded-bl-md border-line bg-background text-foreground'
             }`}>
               {msg.image && (
                 <img src={msg.image} alt="User upload" className="rounded-xl mb-2 max-h-48 object-cover" />
@@ -171,7 +171,7 @@ export function AIAdvisorContent({ user }: { user: any }) {
         ))}
         {isLoading && (
           <div className="flex justify-start">
-            <div className="rounded-[20px] rounded-bl-md border-3 border-line bg-background px-4 py-3">
+            <div className="rounded-none rounded-bl-md border-3 border-line bg-background px-4 py-3">
               <Loader2 className="h-4 w-4 animate-spin" />
             </div>
           </div>

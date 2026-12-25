@@ -2,59 +2,71 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tema kartun "Koin": garis tinta tebal, bayangan keras tanpa blur, warna rata. */
+/* Tema "Koin Quest": dunia game 8-bit. Malam = navy dengan grid piksel, siang = langit pucat.
+   Garis luar tebal bersudut tangga, bayangan keras, warna rata. */
 :root {
-  --background: 255 244 222;
-  --foreground: 30 27 24;
+  --background: 233 237 255;
+  --foreground: 20 22 48;
   --card: 255 255 255;
-  --card-foreground: 30 27 24;
+  --card-foreground: 20 22 48;
   --popover: 255 255 255;
-  --popover-foreground: 30 27 24;
-  --primary: 200 240 49;
-  --primary-foreground: 30 27 24;
-  --secondary: 246 233 207;
-  --secondary-foreground: 30 27 24;
-  --muted: 246 233 207;
-  --muted-foreground: 90 81 72;
-  --accent: 246 233 207;
-  --accent-foreground: 30 27 24;
-  --destructive: 215 38 61;
+  --popover-foreground: 20 22 48;
+  --primary: 92 224 122;
+  --primary-foreground: 11 12 31;
+  --secondary: 214 220 255;
+  --secondary-foreground: 20 22 48;
+  --muted: 214 220 255;
+  --muted-foreground: 77 81 135;
+  --accent: 214 220 255;
+  --accent-foreground: 20 22 48;
+  --destructive: 209 48 107;
   --destructive-foreground: 255 255 255;
-  --border: 30 27 24;
-  --input: 30 27 24;
-  --ring: 30 27 24;
-  /* Garis & bayangan kartun */
-  --line: 30 27 24;
-  --divider: 228 214 188;
-  --income: 18 112 58;
-  --expense: 179 18 46;
-  --radius: 1rem;
+  --border: 20 22 48;
+  --input: 20 22 48;
+  --ring: 20 22 48;
+  /* Garis luar, pembatas, uang masuk/keluar */
+  --line: 20 22 48;
+  --divider: 198 204 242;
+  --income: 23 122 55;
+  --expense: 196 33 94;
+  /* Kotak kosong di bar HP/segmen */
+  --segment: 214 220 255;
+  --grid: 20 22 48;
+  --grid-alpha: 0.05;
+  --radius: 0px;
+  /* Bingkai piksel: garis di keempat sisi, pojoknya kosong (sudut bertangga) */
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z' fill='%23141630'/%3E%3C/svg%3E");
+  --frame-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z' fill='%230b0c1f'/%3E%3C/svg%3E");
 }
 
 .dark {
-  --background: 21 18 29;
-  --foreground: 255 244 222;
-  --card: 43 38 56;
-  --card-foreground: 255 244 222;
-  --popover: 43 38 56;
-  --popover-foreground: 255 244 222;
-  --primary: 200 240 49;
-  --primary-foreground: 30 27 24;
-  --secondary: 58 52 73;
-  --secondary-foreground: 255 244 222;
-  --muted: 58 52 73;
-  --muted-foreground: 194 184 171;
-  --accent: 58 52 73;
-  --accent-foreground: 255 244 222;
-  --destructive: 255 92 122;
-  --destructive-foreground: 30 27 24;
-  --border: 5 4 7;
-  --input: 5 4 7;
-  --ring: 200 240 49;
-  --line: 5 4 7;
-  --divider: 62 56 80;
-  --income: 127 224 176;
-  --expense: 255 128 149;
+  --background: 27 29 58;
+  --foreground: 242 240 255;
+  --card: 42 45 92;
+  --card-foreground: 242 240 255;
+  --popover: 42 45 92;
+  --popover-foreground: 242 240 255;
+  --primary: 92 224 122;
+  --primary-foreground: 11 12 31;
+  --secondary: 58 61 110;
+  --secondary-foreground: 242 240 255;
+  --muted: 58 61 110;
+  --muted-foreground: 185 181 224;
+  --accent: 58 61 110;
+  --accent-foreground: 242 240 255;
+  --destructive: 255 111 161;
+  --destructive-foreground: 11 12 31;
+  --border: 11 12 31;
+  --input: 11 12 31;
+  --ring: 255 210 63;
+  --line: 11 12 31;
+  --divider: 58 61 110;
+  --income: 92 224 122;
+  --expense: 255 111 161;
+  --segment: 58 61 110;
+  --grid: 255 255 255;
+  --grid-alpha: 0.04;
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z' fill='%230b0c1f'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -63,13 +75,56 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    /* Grid piksel 16px seperti peta game */
+    background-image: linear-gradient(rgb(var(--grid) / var(--grid-alpha)) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--grid) / var(--grid-alpha)) 1px, transparent 1px);
+    background-size: 16px 16px;
+    /* Pixelify sedikit lebih kecil dari font lama; samakan tinggi huruf kecilnya */
+    font-size-adjust: 0.5;
+  }
+  /* Kontrol form tidak mewarisi penyesuaian ukuran font dari body secara bawaan */
+  button,
+  input,
+  select,
+  textarea {
+    font-size-adjust: inherit;
   }
   h1,
   h2,
   h3 {
     @apply font-display;
   }
+  /* VT323 kecil untuk ukurannya: besarkan ±20% supaya angka & judul tetap lega.
+     Font piksel tidak punya versi tebal; jangan biarkan browser menebalkannya (jadi buram). */
+  .font-display {
+    font-size-adjust: 0.48;
+    font-synthesis: none;
+    letter-spacing: 0.01em;
+  }
+  .font-pixel {
+    font-size-adjust: none;
+    font-synthesis: none;
+    line-height: 1.6;
+    letter-spacing: 0;
+  }
+  /* Ikon garis ikut bersudut */
+  svg.lucide {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+}
+
+/* Bingkai piksel untuk semua kotak bergaris luar (kartu, tombol, input, stiker, chip).
+   border-image menggambar garis tanpa pojok; background tidak masuk ke area garis supaya
+   pojoknya benar-benar kosong. Garis putus-putus & warna lain (mis. merah saat error) tidak ikut.
+   Jangan sebut .border-border di sini: "@apply border-border" pada * akan menyalin aturan ini ke semua elemen. */
+:is(.border-2, .border-2\.5, .border-3):is(.border-line, .border-ink):not(.border-dashed) {
+  border-image: var(--frame-line) 1 stretch;
+  background-clip: padding-box;
+  border-radius: 0;
+}
+:is(.border-2, .border-2\.5, .border-3).border-ink:not(.border-dashed) {
+  border-image-source: var(--frame-ink);
 }
 
 @layer utilities {

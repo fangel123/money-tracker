@@ -36,7 +36,7 @@ const DEFAULT_ICONS = [
 ];
 
 // Palet kartun — sticker otomatis dilunakkan jadi pastel
-const DEFAULT_COLORS = ["#ff9ebb", "#ffb86b", "#ffd447", "#c8f031", "#9be7c4", "#8fd3ff", "#c9b6ff", "#e4d6bc"];
+const DEFAULT_COLORS = ["#ff6fa1", "#ff9f43", "#ffd23f", "#5ce07a", "#7ef0c8", "#5ad1ff", "#b49cff", "#c9c3ef"];
 
 /** True on the lg breakpoint, where the editor sits beside the grid instead of in a dialog. */
 function useIsDesktop() {
@@ -130,14 +130,14 @@ export function CategoriesContent({ locale, userId, initialCategories }: Categor
   const filteredCategories = categories.filter((c) => c.type === activeTab);
 
   const tabs = (
-    <div className="grid grid-cols-2 gap-1.5 rounded-[20px] border-3 border-line bg-card p-1.5 shadow-cartoon-sm sm:max-w-md lg:w-[360px] lg:bg-background lg:shadow-none">
+    <div className="grid grid-cols-2 gap-1.5 rounded-none border-3 border-line bg-card p-1.5 shadow-cartoon-sm sm:max-w-md lg:w-[360px] lg:bg-background lg:shadow-none">
       {(["expense", "income"] as const).map((tab) => (
         <button
           key={tab}
           onClick={() => setActiveTab(tab)}
           aria-pressed={activeTab === tab}
           className={cn(
-            "h-11 rounded-[14px] border-2.5 text-sm font-black transition-colors",
+            "h-11 rounded-none border-2.5 text-sm font-black transition-colors",
             activeTab === tab
               ? cn("border-ink text-ink", tab === "expense" ? "bg-cartoon-pink" : "bg-cartoon-mint")
               : "border-transparent hover:bg-accent"
@@ -387,7 +387,7 @@ function CategoryForm({
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Preview */}
       <div className="flex items-center gap-3.5">
-        <CategorySticker category={{ icon: selectedIcon ?? null, color: selectedColor ?? null }} size="lg" tilt={-6} className="h-[72px] w-[72px] rounded-[22px] [&_svg]:h-8 [&_svg]:w-8" />
+        <CategorySticker category={{ icon: selectedIcon ?? null, color: selectedColor ?? null }} size="lg" tilt={-6} className="h-[72px] w-[72px] rounded-none [&_svg]:h-8 [&_svg]:w-8" />
         <div className="min-w-0">
           <p className="truncate font-display text-xl font-semibold">{name || t("form.namePlaceholder")}</p>
           <p className="text-[13px] font-bold text-muted-foreground">
@@ -398,13 +398,13 @@ function CategoryForm({
       </div>
 
       <div>
-        <Label className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">{t("form.nameLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.nameLabel")}</Label>
         <Input {...register("name")} placeholder={t("form.namePlaceholder")} className="mt-1.5" />
         {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
       </div>
 
       <div>
-        <Label className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">{t("form.typeLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.typeLabel")}</Label>
         <Select value={type} onValueChange={(value) => setValue("type", value as "income" | "expense")}>
           <SelectTrigger className="mt-1.5 w-full">
             <SelectValue placeholder={t("form.typeLabel")} />
@@ -417,7 +417,7 @@ function CategoryForm({
       </div>
 
       <div>
-        <Label className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">{t("form.iconLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.iconLabel")}</Label>
         <div className="mt-2 grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-6">
           {DEFAULT_ICONS.map((icon) => {
             const active = selectedIcon === icon;
@@ -432,7 +432,7 @@ function CategoryForm({
                   "flex h-11 items-center justify-center rounded-xl border-2.5 transition-colors",
                   active ? "border-ink text-ink" : "border-line bg-background hover:bg-accent"
                 )}
-                style={active ? { background: `color-mix(in srgb, ${selectedColor || "#ff9ebb"} 55%, #ffffff)` } : undefined}
+                style={active ? { background: `color-mix(in srgb, ${selectedColor || "#ff6fa1"} 55%, #ffffff)` } : undefined}
               >
                 <DynamicIcon name={icon} className="h-5 w-5 stroke-[2.5]" />
               </button>
@@ -442,7 +442,7 @@ function CategoryForm({
       </div>
 
       <div>
-        <Label className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">{t("form.colorLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.colorLabel")}</Label>
         <div className="mt-2 grid grid-cols-8 gap-2">
           {DEFAULT_COLORS.map((color) => {
             const active = selectedColor?.toLowerCase() === color;

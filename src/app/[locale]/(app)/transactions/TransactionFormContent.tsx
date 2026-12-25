@@ -129,9 +129,9 @@ export function TransactionFormContent({
   };
 
   const typeOptions = [
-    { value: "expense" as const, label: t("form.typeExpense"), color: "#ff9ebb" },
-    { value: "income" as const, label: t("form.typeIncome"), color: "#9be7c4" },
-    { value: "transfer" as const, label: t("form.typeTransfer"), color: "#8fd3ff" },
+    { value: "expense" as const, label: t("form.typeExpense"), color: "#ff6fa1" },
+    { value: "income" as const, label: t("form.typeIncome"), color: "#7ef0c8" },
+    { value: "transfer" as const, label: t("form.typeTransfer"), color: "#5ad1ff" },
   ];
   const activeType = typeOptions.find((o) => o.value === watchedType) ?? typeOptions[0];
   const today = new Date().toISOString().split("T")[0];
@@ -152,7 +152,7 @@ export function TransactionFormContent({
   };
 
   const section = "rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon";
-  const sectionLabel = "mb-2.5 block text-xs font-black uppercase tracking-[0.1em] text-muted-foreground";
+  const sectionLabel = "mb-2.5 block font-pixel text-[9px] uppercase text-muted-foreground";
 
   return (
     <form
@@ -173,7 +173,7 @@ export function TransactionFormContent({
         <div className="space-y-5">
           {/* Type Selector (only for new) */}
           {!isEdit && (
-            <div className="grid grid-cols-3 gap-1.5 rounded-[20px] border-3 border-line bg-card p-1.5 shadow-cartoon-sm sm:max-w-md">
+            <div className="grid grid-cols-3 gap-1.5 rounded-none border-3 border-line bg-card p-1.5 shadow-cartoon-sm sm:max-w-md">
               {typeOptions.map((opt) => {
                 const active = watchedType === opt.value;
                 return (
@@ -183,7 +183,7 @@ export function TransactionFormContent({
                     onClick={() => changeType(opt.value)}
                     aria-pressed={active}
                     className={cn(
-                      "flex h-11 items-center justify-center gap-1.5 rounded-[14px] border-2.5 text-sm font-black transition-colors",
+                      "flex h-11 items-center justify-center gap-1.5 rounded-none border-2.5 text-sm font-black transition-colors",
                       active ? "border-ink text-ink" : "border-transparent text-foreground hover:bg-accent"
                     )}
                     style={active ? { background: opt.color } : undefined}
@@ -201,7 +201,7 @@ export function TransactionFormContent({
             className="rounded-cartoon border-3 border-line px-5 py-4 text-ink shadow-cartoon-lg"
             style={{ background: activeType.color }}
           >
-            <label htmlFor="amount" className="text-xs font-black uppercase tracking-[0.1em]">
+            <label htmlFor="amount" className="font-pixel text-[9px] uppercase">
               {t("form.amountLabel")}
             </label>
             <div className="flex items-baseline gap-2">
@@ -453,7 +453,7 @@ export function TransactionFormContent({
   );
 }
 
-const ACCOUNT_COLORS = ["#8fd3ff", "#ffd447", "#9be7c4", "#ff9ebb", "#c9b6ff", "#ffb86b"];
+const ACCOUNT_COLORS = ["#5ad1ff", "#ffd23f", "#7ef0c8", "#ff6fa1", "#b49cff", "#ff9f43"];
 
 function AccountPicker({
   accounts,

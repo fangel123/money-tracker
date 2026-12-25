@@ -271,7 +271,7 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
   const joined = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString(locale === "en" ? "en-US" : "id-ID", { month: "long", year: "numeric" })
     : null;
-  const fieldLabel = "text-xs font-black uppercase tracking-[0.1em] text-muted-foreground";
+  const fieldLabel = "font-pixel text-[9px] uppercase text-muted-foreground";
   const card = "scroll-mt-6 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon";
 
   const sections = [
@@ -314,7 +314,7 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
         lines={[
           payday
             ? `Gajianmu tanggal ${payday}. Jatah harian aku hitung dari gajian ke gajian.`
-            : "Atur tanggal gajian dulu, ya. Biar toples jatah harianku akurat.",
+            : "Atur tanggal gajian dulu, ya. Biar HP jatah harianku akurat.",
           "Pasang Koin di layar utama HP biar bisa catat dalam dua detik.",
           "Data kamu aman, cuma kamu yang bisa lihat.",
         ]}
@@ -329,7 +329,7 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
                 key={id}
                 href={`#${id === "data" ? "data-panel" : id}`}
                 className={cn(
-                  "flex h-12 items-center gap-3 rounded-[14px] border-2.5 border-transparent px-3 text-[15px] font-black transition-colors hover:border-line hover:bg-background",
+                  "flex h-12 items-center gap-3 rounded-none border-2.5 border-transparent px-3 text-[15px] font-black transition-colors hover:border-line hover:bg-background",
                   id === "bahaya" && "text-expense"
                 )}
               >
@@ -339,7 +339,7 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
             ))}
             <Link
               href="/categories"
-              className="flex h-12 items-center gap-3 rounded-[14px] border-2.5 border-transparent px-3 text-[15px] font-black transition-colors hover:border-line hover:bg-background"
+              className="flex h-12 items-center gap-3 rounded-none border-2.5 border-transparent px-3 text-[15px] font-black transition-colors hover:border-line hover:bg-background"
             >
               <Tags className="h-5 w-5" strokeWidth={2.5} />
               Kategori
@@ -421,7 +421,7 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
                           aria-pressed={active}
                           onClick={() => preferencesForm.setValue("theme", value)}
                           className={cn(
-                            "flex h-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] border-3 text-sm font-black transition-colors",
+                            "flex h-[84px] flex-col items-center justify-center gap-1.5 rounded-none border-3 text-sm font-black transition-colors",
                             active ? "border-ink bg-cartoon-lilac text-ink shadow-cartoon-sm" : "border-line bg-background hover:bg-accent"
                           )}
                         >
@@ -510,9 +510,9 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
             </section>
 
             {/* Zona bahaya */}
-            <section id="bahaya" className="scroll-mt-6 flex flex-col gap-3 rounded-cartoon border-3 border-cartoon-red bg-card p-5 shadow-[4px_4px_0_0_#ff5c7a]">
+            <section id="bahaya" className="scroll-mt-6 flex flex-col gap-3 rounded-cartoon border-3 border-cartoon-red bg-card p-5 shadow-[4px_4px_0_0_#ff4f6d]">
               <div className="flex items-center gap-3">
-                <Sticker color="#ff5c7a" size="md">
+                <Sticker color="#ff4f6d" size="md">
                   <Trash2 />
                 </Sticker>
                 <div>

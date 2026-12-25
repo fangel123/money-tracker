@@ -27,7 +27,7 @@ const PERIODS: { value: Period; label: string; noun: string; prev: string }[] = 
 ];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-const FALLBACK_COLORS = ["#ffd447", "#8fd3ff", "#c9b6ff", "#ff9ebb", "#ffb86b", "#9be7c4", "#e4d6bc"];
+const FALLBACK_COLORS = ["#ffd23f", "#5ad1ff", "#b49cff", "#ff6fa1", "#ff9f43", "#7ef0c8", "#c9c3ef"];
 
 /** Same reference date shifted one period back, for "vs last period" comparisons. */
 function previousReference(period: Period, now: Date) {
@@ -137,21 +137,21 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
       {/* KPI */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
         <StatCard
-          color="#9be7c4"
+          color="#7ef0c8"
           label={`Pemasukan`}
           value={kpiValue(compact(stats.income))}
           note={change(stats.income, stats.prevIncome) ?? meta.noun}
           icon={<ArrowDownLeft />}
         />
         <StatCard
-          color="#ff9ebb"
+          color="#ff6fa1"
           label={`Pengeluaran`}
           value={kpiValue(compact(stats.expense))}
           note={change(stats.expense, stats.prevExpense) ?? meta.noun}
           icon={<ArrowUpRight />}
         />
         <StatCard
-          color="#ffd447"
+          color="#ffd23f"
           label="Rasio tabungan"
           value={kpiValue(savingsRate === null ? "—" : `${savingsRate}%`)}
           note={savingsRate === null ? "Belum ada pemasukan" : savingsRate >= 20 ? "Target 20% ✓" : "Target 20%"}
@@ -177,7 +177,7 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
               <ul className="w-full min-w-0 flex-1 space-y-2.5">
                 {stats.categories.slice(0, 6).map((c) => (
                   <li key={c.name} className="flex items-center gap-2">
-                    <span className="h-4 w-4 shrink-0 rounded-[5px] border-2 border-ink" style={{ background: pastel(c.color) }} />
+                    <span className="h-4 w-4 shrink-0 rounded-none border-2 border-ink" style={{ background: pastel(c.color) }} />
                     <span className="min-w-0 flex-1 truncate text-sm font-black">{c.name}</span>
                     <span className="text-sm font-black">{Math.round((c.value / stats.expense) * 100)}%</span>
                   </li>
@@ -193,10 +193,10 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
             <h2 className="font-display text-xl font-semibold">Masuk vs keluar · 6 bulan</h2>
             <div className="flex gap-3.5 text-[13px] font-black">
               <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded-[4px] border-2 border-ink bg-cartoon-mint" /> Masuk
+                <span className="h-3.5 w-3.5 rounded-none border-2 border-ink bg-cartoon-mint" /> Masuk
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded-[4px] border-2 border-ink bg-cartoon-pink" /> Keluar
+                <span className="h-3.5 w-3.5 rounded-none border-2 border-ink bg-cartoon-pink" /> Keluar
               </span>
             </div>
           </div>
@@ -227,7 +227,7 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
           </section>
           {top && (
             <section className="flex items-center gap-3 rounded-cartoon border-3 border-line bg-cartoon-orange p-4 text-ink shadow-cartoon">
-              <LiveMascot size={52} mood={topShare >= 50 ? "worried" : "happy"} />
+              <LiveMascot size={48} mood={topShare >= 50 ? "worried" : "happy"} />
               <p className="text-[13px] font-extrabold">
                 {top.name} makan {topShare}% pengeluaran {meta.noun}.{" "}
                 {topShare >= 50 ? `Coba kasih budget ${top.name}, yuk!` : "Pengeluaranmu cukup merata 👍"}
@@ -267,7 +267,7 @@ function Donut({ segments, total }: { segments: { name: string; color: string; v
       })}
       <circle cx="90" cy="90" r="77" fill="none" stroke="rgb(var(--line))" strokeWidth="3" />
       <circle cx="90" cy="90" r="47" fill="rgb(var(--card))" stroke="rgb(var(--line))" strokeWidth="3" />
-      <text x="90" y="95" textAnchor="middle" fontFamily="var(--font-fredoka)" fontWeight="700" fontSize="17" fill="rgb(var(--foreground))">
+      <text x="90" y="95" textAnchor="middle" fontFamily="var(--font-display)" fontSize="22" fill="rgb(var(--foreground))">
         {compact(total)}
       </text>
     </svg>

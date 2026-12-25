@@ -136,8 +136,8 @@ export function RecurringContent({
 
       {items.length > 0 && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-5">
-          <StatCard color="#9be7c4" label="Masuk rutin / bln" value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyIncome))}</span>} note={`${active.filter((i) => i.type === "income").length} aktif`} icon={<Banknote />} />
-          <StatCard color="#ff9ebb" label="Keluar rutin / bln" value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyExpense))}</span>} note={`${active.filter((i) => i.type === "expense").length} aktif`} icon={<Repeat />} />
+          <StatCard color="#7ef0c8" label="Masuk rutin / bln" value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyIncome))}</span>} note={`${active.filter((i) => i.type === "income").length} aktif`} icon={<Banknote />} />
+          <StatCard color="#ff6fa1" label="Keluar rutin / bln" value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyExpense))}</span>} note={`${active.filter((i) => i.type === "expense").length} aktif`} icon={<Repeat />} />
           <StatCard
             className="col-span-2 lg:col-span-1"
             label="Sisa setelah rutin"

@@ -1,25 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Nunito, JetBrains_Mono } from "next/font/google";
+import { Pixelify_Sans, VT323, Press_Start_2P } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const nunito = Nunito({
+// Koin Quest: Pixelify Sans untuk teks (tetap enak dibaca kecil), VT323 untuk judul & angka,
+// Press Start 2P hanya untuk label kecil berhuruf kapital (font-pixel)
+const pixelify = Pixelify_Sans({
   subsets: ["latin"],
-  weight: ["600", "700", "800", "900"],
-  variable: "--font-nunito",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
   display: "swap",
 });
 
-const fredoka = Fredoka({
+// Angka 0–9 di teks biasa memakai VT323: angka Pixelify (2, 5, 7) mirip huruf dan gampang salah baca
+// di nominal uang. unicode-range membatasi font ini hanya untuk digit; huruf tetap Pixelify.
+const digits = localFont({
+  src: "./fonts/VT323-latin.woff2",
+  variable: "--font-digits",
+  display: "swap",
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0030-0039" }],
+});
+
+const vt323 = VT323({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-fredoka",
+  weight: "400",
+  variable: "--font-display",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const pressStart = Press_Start_2P({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  weight: "400",
+  variable: "--font-pixel",
   display: "swap",
 });
 
@@ -47,13 +61,13 @@ export const metadata: Metadata = {
     title: "Koin",
     description: "Aplikasi pencatat keuangan pribadi yang sederhana, cepat, dan aman",
   },
-  // ?v=koin memaksa browser mengambil ikon baru, bukan favicon Next.js lama dari cache
+  // ?v=quest memaksa browser mengambil ikon baru, bukan favicon Next.js lama dari cache
   icons: {
     icon: [
-      { url: "/icon.svg?v=koin", type: "image/svg+xml" },
-      { url: "/favicon.ico?v=koin", sizes: "any" },
+      { url: "/icon.svg?v=quest", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=quest", sizes: "any" },
     ],
-    apple: "/icon-192.png?v=koin",
+    apple: "/icon-192.png?v=quest",
   },
   manifest: "/site.webmanifest",
   // Saat dipasang di layar utama iPhone: buka layar penuh dengan nama "Koin"
@@ -67,8 +81,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff4de" },
-    { media: "(prefers-color-scheme: dark)", color: "#15121d" },
+    { media: "(prefers-color-scheme: light)", color: "#e9edff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b1d3a" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -87,7 +101,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body
-        className={`${nunito.variable} ${fredoka.variable} ${jetbrainsMono.variable} min-h-screen bg-background font-sans antialiased`}
+        className={`${digits.variable} ${pixelify.variable} ${vt323.variable} ${pressStart.variable} min-h-screen bg-background font-sans antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

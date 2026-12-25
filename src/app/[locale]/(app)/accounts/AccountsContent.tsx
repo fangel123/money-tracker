@@ -154,12 +154,12 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
   const lowIsTight = lowest && Number(lowest.balance) < maxBalance * 0.1;
   const accountLines =
     accounts.length === 0
-      ? ["Belum ada toples akun. Tambah dompet, bank, atau e-wallet dulu, yuk!"]
+      ? ["Belum ada ramuan akun. Tambah dompet, bank, atau e-wallet dulu, yuk!"]
       : [
           lowIsTight && lowest
-            ? `Toples ${lowest.name} tinggal ${formatCurrency(Number(lowest.balance), "IDR", locale)}. Mau isi dari ${richest?.name}?`
-            : `Total uangmu ${formatCurrency(totalBalance, "IDR", locale)} di ${accounts.length} toples.`,
-          richest ? `Toples paling penuh: ${richest.name} (${formatCurrency(Number(richest.balance), "IDR", locale)}).` : "Tambah akun lain biar rapi.",
+            ? `Ramuan ${lowest.name} tinggal ${formatCurrency(Number(lowest.balance), "IDR", locale)}. Mau isi dari ${richest?.name}?`
+            : `Total uangmu ${formatCurrency(totalBalance, "IDR", locale)} di ${accounts.length} botol ramuan.`,
+          richest ? `Ramuan paling penuh: ${richest.name} (${formatCurrency(Number(richest.balance), "IDR", locale)}).` : "Tambah akun lain biar rapi.",
           "Pindah uang antar akun lewat tombol Transfer, ya.",
         ];
 
@@ -180,10 +180,10 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
 
       {/* Summary Card */}
       {accounts.length > 0 && (
-        <HeroCard className="lg:hidden" color="#8fd3ff" label="Total kekayaan bersih" value={formatCurrency(totalBalance, "IDR", locale)}>
+        <HeroCard className="lg:hidden" color="#5ad1ff" label="Total kekayaan bersih" value={formatCurrency(totalBalance, "IDR", locale)}>
           <p className="mt-2 text-sm font-extrabold">Saldo semua akun dikurangi utang kartu kredit</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="rounded-full border-2 border-ink bg-white px-2.5 py-0.5 text-xs font-black">{accounts.length} akun aktif</span>
+            <span className="border-2 border-ink bg-cartoon-sky px-2.5 py-0.5 text-xs font-bold text-ink">{accounts.length} akun aktif</span>
           </div>
         </HeroCard>
       )}
@@ -193,7 +193,7 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
         <div className="hidden gap-5 lg:grid lg:grid-cols-4">
           <StatCard
             className="col-span-2"
-            color="#8fd3ff"
+            color="#5ad1ff"
             label="Total kekayaan bersih"
             value={formatCurrency(totalBalance, "IDR", locale)}
             note={`${accounts.length} akun aktif · kartu kredit dihitung sebagai utang`}
@@ -216,11 +216,11 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
         </div>
       )}
 
-      {/* Rak toples */}
+      {/* Rak ramuan */}
       {shelf.length > 1 && (
         <section className="overflow-hidden rounded-cartoon border-3 border-line bg-card px-4 pt-5 shadow-cartoon">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-xl font-semibold">Rak toples</h2>
+            <h2 className="font-display text-xl font-semibold">Rak ramuan</h2>
             <Button asChild size="sm" className="bg-cartoon-sky text-ink hover:bg-cartoon-sky">
               <Link href="/transactions/new?type=transfer">
                 <ArrowLeftRight className="mr-1.5 h-4 w-4" strokeWidth={3} />
@@ -234,7 +234,7 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
               const tight = lowIsTight && lowest?.id === account.id;
               return (
                 <div key={account.id} className="flex w-[88px] shrink-0 flex-col items-center text-center">
-                  <Jar ratio={level} lid={color} broken={Number(account.balance) < 0} label={`Toples ${account.name}`} className="w-[72px]" />
+                  <Jar ratio={level} lid={color} broken={Number(account.balance) < 0} label={`Ramuan ${account.name}`} className="w-[72px]" />
                   <p className="mt-1.5 w-full truncate text-sm font-black">{account.name}</p>
                   <p className={cn("w-full truncate text-xs font-extrabold", tight ? "text-expense" : "text-muted-foreground")}>
                     {formatCurrency(Number(account.balance), "IDR", locale)}
@@ -293,7 +293,7 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
               <ul>
                 {transfers.map((tx) => (
                   <li key={tx.id} className="flex items-center gap-3 border-b-2 border-dashed border-divider py-2.5 last:border-0">
-                    <Sticker color="#8fd3ff" size="sm">
+                    <Sticker color="#5ad1ff" size="sm">
                       <ArrowLeftRight />
                     </Sticker>
                     <div className="min-w-0 flex-1">
@@ -314,7 +314,7 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
             onClick={() => { setEditingAccount(null); setShowForm(true); }}
             className="hidden flex-col items-center justify-center gap-3 rounded-cartoon border-3 border-dashed border-line p-6 text-center transition-colors hover:bg-card lg:flex"
           >
-            <Sticker color="#c8f031" size="lg" tilt={-6}>
+            <Sticker color="#5ce07a" size="lg" tilt={-6}>
               <Plus />
             </Sticker>
             <span className="font-display text-lg font-semibold">Tambah akun baru</span>
@@ -356,7 +356,7 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
   );
 }
 
-const ACCOUNT_COLORS = ["#8fd3ff", "#ffd447", "#9be7c4", "#ff9ebb", "#c9b6ff", "#ffb86b"];
+const ACCOUNT_COLORS = ["#5ad1ff", "#ffd23f", "#7ef0c8", "#ff6fa1", "#b49cff", "#ff9f43"];
 
 function AccountCard({
   account,
@@ -476,7 +476,7 @@ function AccountForm({
   return (
     <form id="account-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.nameLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.nameLabel")}</Label>
         <Input
           {...register("name")}
           placeholder={t("form.namePlaceholder")}
@@ -486,7 +486,7 @@ function AccountForm({
       </div>
 
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.typeLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.typeLabel")}</Label>
         <Select
           value={watch("type")}
           onValueChange={(value) => setValue("type", value as Account["type"])}
@@ -505,7 +505,7 @@ function AccountForm({
       </div>
 
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.balanceLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.balanceLabel")}</Label>
         <Input
           {...register("balance", { valueAsNumber: true })}
           type="number"

@@ -206,9 +206,9 @@ export function TransactionsContent({ locale, userId, initialSearchParams }: Tra
 
   const typeOptions = [
     { value: null, label: "Semua", color: undefined },
-    { value: "income", label: "Masuk", color: "#9be7c4" },
-    { value: "expense", label: "Keluar", color: "#ff9ebb" },
-    { value: "transfer", label: "Transfer", color: "#8fd3ff" },
+    { value: "income", label: "Masuk", color: "#7ef0c8" },
+    { value: "expense", label: "Keluar", color: "#ff6fa1" },
+    { value: "transfer", label: "Transfer", color: "#5ad1ff" },
   ];
   const activeType = searchParams.get("type") || null;
   const sortValue = `${searchParams.get("sort") || "date"}_${searchParams.get("order") || "desc"}`;
@@ -409,7 +409,7 @@ export function TransactionsContent({ locale, userId, initialSearchParams }: Tra
 
             {/* Desktop table */}
             <div className="hidden lg:block" role="table" aria-label="Daftar transaksi">
-              <div role="row" className={cn(TABLE_COLS, "border-b-3 border-line pb-2 text-xs font-black uppercase tracking-[0.1em] text-muted-foreground")}>
+              <div role="row" className={cn(TABLE_COLS, "border-b-3 border-line pb-2 font-pixel text-[9px] uppercase text-muted-foreground")}>
                 <span role="columnheader"><span className="sr-only">Ikon</span></span>
                 <span role="columnheader">Kategori</span>
                 <span role="columnheader">Akun</span>
@@ -448,7 +448,7 @@ function DayHeader({ date, locale, spent, first }: { date: string; locale: "id" 
   const stack = spent === 0 ? 0 : spent < 50_000 ? 1 : spent < 200_000 ? 2 : 3;
   return (
     <div className={cn("flex items-center gap-2 px-2.5 pb-1 pt-3", !first && "mt-1 border-t-3 border-line")}>
-      <span className="flex-1 text-xs font-black uppercase tracking-[0.1em]">{label}</span>
+      <span className="flex-1 font-pixel text-[9px] uppercase">{label}</span>
       {stack > 0 && (
         <span className="flex flex-col-reverse items-center" aria-hidden="true">
           {Array.from({ length: stack }, (_, i) => (
@@ -498,7 +498,7 @@ function FilterPanel({
   onExport: () => void;
   isExporting: boolean;
 }) {
-  const section = "text-xs font-black uppercase tracking-[0.1em] text-muted-foreground";
+  const section = "font-pixel text-[9px] uppercase text-muted-foreground";
   return (
     <div className="flex flex-col gap-5 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
       <div className="flex items-center justify-between">
@@ -554,7 +554,7 @@ function FilterPanel({
                     "h-8 rounded-full border-2.5 px-3 text-xs font-black transition-transform active:translate-y-px",
                     active ? "border-ink text-ink shadow-cartoon-sm" : "border-line bg-background text-foreground"
                   )}
-                  style={active ? { background: `color-mix(in srgb, ${cat.color || "#c8f031"} 55%, #ffffff)` } : undefined}
+                  style={active ? { background: `color-mix(in srgb, ${cat.color || "#5ce07a"} 55%, #ffffff)` } : undefined}
                 >
                   {cat.name}
                 </button>

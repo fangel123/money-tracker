@@ -24,7 +24,7 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed left-3 top-3 bottom-3 z-50 flex w-[248px] flex-col gap-4 rounded-[28px] border-3 border-line bg-card px-3.5 py-5 shadow-cartoon-lg transition-transform duration-200",
+          "fixed left-3 top-3 bottom-3 z-50 flex w-[248px] flex-col gap-4 rounded-none border-3 border-line bg-card px-3.5 py-5 shadow-cartoon-lg transition-transform duration-200",
           "lg:static lg:inset-auto lg:z-auto lg:h-full lg:flex-shrink-0 lg:translate-x-0 lg:shadow-cartoon",
           sidebarOpen ? "translate-x-0" : "-translate-x-[120%] lg:translate-x-0"
         )}
@@ -32,7 +32,7 @@ export function Sidebar() {
       >
         <div className="flex items-center justify-between px-1.5">
           <Link href="/dashboard" className="flex items-center gap-2.5" onClick={() => setSidebarOpen(false)}>
-            <Mascot size={40} motion="blink" />
+            <Mascot size={32} motion="blink" />
             <span className="font-display text-[28px] font-bold leading-none">Koin</span>
           </Link>
           <button
@@ -53,7 +53,7 @@ export function Sidebar() {
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
                 className={cn(
-                  "flex h-[42px] shrink-0 items-center gap-3 short:h-9 rounded-[14px] border-2.5 px-3 text-sm font-black transition-colors",
+                  "flex h-[42px] shrink-0 items-center gap-3 short:h-9 rounded-none border-2.5 px-3 text-sm font-black transition-colors",
                   isActive
                     ? "border-ink bg-primary text-ink"
                     : "border-transparent text-foreground hover:bg-accent"
@@ -70,7 +70,7 @@ export function Sidebar() {
         <Link
           href="/transactions/new"
           onClick={() => setSidebarOpen(false)}
-          className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-[18px] border-3 border-ink bg-cartoon-pink font-display text-lg font-bold text-ink shadow-cartoon transition-all hover:-translate-y-px active:translate-x-1 active:translate-y-1 active:shadow-none"
+          className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-none border-3 border-ink bg-cartoon-pink font-display text-lg font-bold text-ink shadow-cartoon transition-all hover:-translate-y-px active:translate-x-1 active:translate-y-1 active:shadow-none"
         >
           <Plus className="h-5 w-5" strokeWidth={3.5} />
           Catat Transaksi
