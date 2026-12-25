@@ -54,6 +54,14 @@ module.exports = {
         ink: "#0b0c1f",
         cream: "#f2f0ff",
         segment: "rgb(var(--segment) / <alpha-value>)",
+        // Warna label & angka penting yang tetap terbaca di mode siang dan malam
+        gold: "rgb(var(--gold) / <alpha-value>)",
+        signal: "rgb(var(--signal) / <alpha-value>)",
+        // Kotak dialog Koin: krem di mode malam, tinta di mode siang
+        bubble: {
+          DEFAULT: "rgb(var(--bubble) / <alpha-value>)",
+          foreground: "rgb(var(--bubble-foreground) / <alpha-value>)",
+        },
         cartoon: {
           lime: "#5ce07a",
           pink: "#ff6fa1",
@@ -66,33 +74,39 @@ module.exports = {
           sand: "#c9c3ef",
         },
       },
-      // Piksel: garis selalu bilangan bulat supaya tajam
-      borderWidth: {
-        "2.5": "2px",
-        "3": "3px",
+      // VT323 terlihat lebih kecil dari font biasa, jadi skala ukurannya digeser naik
+      fontSize: {
+        xs: ["18px", "1.15"],
+        sm: ["20px", "1.15"],
+        base: ["22px", "1.15"],
+        lg: ["24px", "1.1"],
+        xl: ["26px", "1.1"],
+        "2xl": ["30px", "1"],
+        "3xl": ["34px", "1"],
+        "4xl": ["40px", "1"],
       },
+      // Bingkai piksel: bayangan keras di empat sisi, jadi keempat pojoknya kosong (sudut bertangga).
+      // Digambar di luar kotak: sisakan jarak 4px dan jangan taruh di dalam wadah overflow-hidden yang mepet.
+      // Daftar nama ini juga didaftarkan di cn() (src/lib/utils.ts) supaya saling menimpa dengan benar.
       boxShadow: {
-        "cartoon-sm": "3px 3px 0 0 rgb(var(--line))",
-        cartoon: "4px 4px 0 0 rgb(var(--line))",
-        "cartoon-lg": "6px 6px 0 0 rgb(var(--line))",
+        frame: "4px 0 0 rgb(var(--line)), -4px 0 0 rgb(var(--line)), 0 4px 0 rgb(var(--line)), 0 -4px 0 rgb(var(--line))",
+        "frame-sm": "3px 0 0 rgb(var(--line)), -3px 0 0 rgb(var(--line)), 0 3px 0 rgb(var(--line)), 0 -3px 0 rgb(var(--line))",
+        hud: "4px 0 0 rgb(var(--line)), -4px 0 0 rgb(var(--line)), 0 4px 0 rgb(var(--line)), 0 -4px 0 rgb(var(--line)), 8px 8px 0 rgb(var(--drop))",
+        // Kolom isian terminal: garis 2px di dalam kotak
+        field: "inset 0 0 0 2px #5ad1ff",
+        "field-focus": "inset 0 0 0 2px #ffd23f",
+        "field-error": "inset 0 0 0 2px #ff6fa1",
+        // Tombol: tebal 4px di bawah, hilang saat ditekan
+        "press-green": "0 4px 0 #2f9a4a",
+        "press-yellow": "0 4px 0 #b8901a",
+        "press-pink": "0 4px 0 #a83a66",
+        "press-dark": "0 4px 0 rgb(var(--press))",
       },
-      // Piksel: tidak ada sudut membulat; sudut "bertangga" dibuat oleh bingkai di globals.css
-      borderRadius: {
-        DEFAULT: "0px",
-        "4xl": "0px",
-        cartoon: "0px",
-        "3xl": "0px",
-        "2xl": "0px",
-        xl: "0px",
-        lg: "0px",
-        md: "0px",
-        sm: "0px",
-      },
+      borderRadius: { DEFAULT: "0px", "3xl": "0px", "2xl": "0px", xl: "0px", lg: "0px", md: "0px", sm: "0px" },
       fontFamily: {
-        sans: ["var(--font-digits)", "var(--font-body)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-body)", "monospace"],
-        pixel: ["var(--font-pixel)", "var(--font-body)", "monospace"],
-        mono: ["var(--font-display)", "monospace"],
+        sans: ["var(--font-terminal)", "ui-monospace", "monospace"],
+        mono: ["var(--font-terminal)", "ui-monospace", "monospace"],
+        pixel: ["var(--font-pixel)", "var(--font-terminal)", "monospace"],
       },
       keyframes: {
         "accordion-down": {
@@ -128,7 +142,7 @@ module.exports = {
           to: { transform: "translateX(0)" },
         },
         // Koin Quest: gerak "patah-patah" seperti sprite 8-bit (lompat antar posisi, tanpa luncuran)
-        "koin-bob": { "0%, 49%": { transform: "translateY(0)" }, "50%, 100%": { transform: "translateY(-6.25%)" } },
+        "koin-bob": { "0%, 49%": { transform: "translateY(0)" }, "50%, 100%": { transform: "translateY(-8.5%)" } },
         "koin-shake": { "0%, 24%, 50%, 74%": { transform: "translateX(0)" }, "25%, 49%": { transform: "translateX(-6.25%)" }, "75%, 100%": { transform: "translateX(6.25%)" } },
         "koin-breathe": { "0%, 59%": { transform: "translateY(0)" }, "60%, 100%": { transform: "translateY(6.25%)" } },
         "koin-hop": {
@@ -147,19 +161,9 @@ module.exports = {
         "koin-zzz": { from: { transform: "translate(0, 0)", opacity: "1" }, to: { transform: "translate(3px, -6px)", opacity: "0" } },
         "koin-sparkle": { "0%, 49%": { opacity: "1" }, "50%, 100%": { opacity: "0" } },
         "koin-pop": { from: { transform: "scale(0.6)", opacity: "0" }, to: { transform: "scale(1)", opacity: "1" } },
-        "koin-fly": {
-          "0%": { transform: "translate(0, 0) rotate(0deg)", opacity: "1" },
-          "100%": { transform: "translate(-90px, -50px) rotate(-540deg)", opacity: "0" },
-        },
-        "koin-rain": {
-          "0%": { transform: "translateY(-140px)", opacity: "0" },
-          "15%": { opacity: "1" },
-          "85%": { opacity: "1" },
-          "100%": { transform: "translateY(0)", opacity: "0" },
-        },
-        "koin-wobble": { "0%, 100%": { transform: "translateX(0)" }, "25%": { transform: "translateX(-4%)" }, "75%": { transform: "translateX(4%)" } },
         "koin-page": { from: { opacity: "0", transform: "translateY(10px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         "koin-cursor": { "0%, 49%": { opacity: "1" }, "50%, 100%": { opacity: "0" } },
+        "koin-flash": { "0%, 49%": { opacity: "1" }, "50%, 100%": { opacity: "0.35" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -170,7 +174,7 @@ module.exports = {
         "slide-in-from-bottom": "slide-in-from-bottom 0.3s ease-out",
         "slide-in-from-left": "slide-in-from-left 0.3s ease-out",
         "slide-in-from-right": "slide-in-from-right 0.3s ease-out",
-        "koin-bob": "koin-bob 1.2s linear infinite",
+        "koin-bob": "koin-bob 1s linear infinite",
         "koin-shake": "koin-shake 0.4s linear infinite",
         "koin-breathe": "koin-breathe 2.4s linear infinite",
         "koin-hop": "koin-hop 0.9s linear infinite",
@@ -181,11 +185,8 @@ module.exports = {
         "koin-zzz": "koin-zzz 2.4s steps(6) infinite",
         "koin-sparkle": "koin-sparkle 0.6s linear infinite",
         "koin-pop": "koin-pop 0.25s steps(3) both",
-        "koin-spin": "spin 14s linear infinite",
-        "koin-fly": "koin-fly 0.8s steps(8) both",
-        "koin-rain": "koin-rain 0.8s steps(8) both",
-        "koin-wobble": "koin-wobble 0.4s steps(4)",
         "koin-cursor": "koin-cursor 1s linear infinite",
+        "koin-flash": "koin-flash 1s linear infinite",
         // backwards (bukan both): setelah selesai tidak menyisakan transform, supaya elemen fixed di halaman tetap menempel ke layar
         "koin-page": "koin-page 0.3s steps(3) backwards",
       },

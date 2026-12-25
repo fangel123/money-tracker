@@ -15,13 +15,14 @@ import { Switch } from "@/components/ui/switch";
 import { createTransaction, updateTransaction } from "./actions";
 import { transactionSchema, type TransactionFormData } from "@/lib/validators/transaction";
 import { Category, Account } from "@/types/domain";
-import { ArrowLeft, ArrowLeftRight, Calendar, Check } from "lucide-react";
 import { CategorySticker } from "@/components/common/CategorySticker";
-import { Sticker } from "@/components/common/Sticker";
-import { LiveMascot, celebrateKoin } from "@/components/common/LiveMascot";
+import { celebrateKoin } from "@/components/common/LiveMascot";
+import { MascotBubble } from "@/components/common/MascotBubble";
 import { PageHeader } from "@/components/common/PageHeader";
-import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { Panel, PixelLabel } from "@/components/common/Panel";
+import { PillTabs } from "@/components/common/PillTabs";
+import { PixelIcon } from "@/components/common/pixel";
+import { useRouter } from "next/navigation";
 
 interface TransactionFormContentProps {
   locale: "id" | "en";
@@ -55,14 +56,11 @@ export function TransactionFormContent({
 }: TransactionFormContentProps) {
   const router = useRouter();
   const refreshData = useRefreshData();
-  const pathname = usePathname();
   const t = useTranslations("transactions");
   const ct = useTranslations("common");
   const [showRecurring, setShowRecurring] = useState(Boolean(initialRecurring || initialData?.is_recurring));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const localeObj = locale === "id" ? "id-ID" : locale === "en" ? "en-US" : locale;
 
   const filteredCategoriesInitial = categories.filter((c) => c.type === initialType);
 
@@ -128,12 +126,6 @@ export function TransactionFormContent({
     }
   };
 
-  const typeOptions = [
-    { value: "expense" as const, label: t("form.typeExpense"), color: "#ff6fa1" },
-    { value: "income" as const, label: t("form.typeIncome"), color: "#7ef0c8" },
-    { value: "transfer" as const, label: t("form.typeTransfer"), color: "#5ad1ff" },
-  ];
-  const activeType = typeOptions.find((o) => o.value === watchedType) ?? typeOptions[0];
   const today = new Date().toISOString().split("T")[0];
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -151,8 +143,8 @@ export function TransactionFormContent({
     if (type !== "transfer") setValue("to_account_id", undefined);
   };
 
-  const section = "rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon";
-  const sectionLabel = "mb-2.5 block font-pixel text-[9px] uppercase text-muted-foreground";
+  const amountTone = watchedType === "income" ? "green" : watchedType === "transfer" ? "sky" : "pink";
+  const errorText = "mt-1.5 text-sm normal-case text-destructive";
 
   return (
     <form
@@ -161,57 +153,47 @@ export function TransactionFormContent({
         const first = Object.values(formErrors)[0];
         setSubmitError((first && "message" in first && typeof first.message === "string" && first.message) || t("form.error"));
       })}
-      className="space-y-5 pb-4"
+      className="flex flex-1 flex-col"
       noValidate
     >
-      <PageHeader
-        title={isEdit ? "Ubah Transaksi" : "Catat Transaksi"}
-        description={isEdit ? "Perbarui detail transaksi" : "Catat langsung setelah bayar biar nggak lupa"}
-      />
+      <PageHeader title={isEdit ? "Ubah catatan" : "Catat"} description={isEdit ? "Perbarui detail transaksi." : "Catat langsung setelah bayar biar nggak lupa."} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-5">
-          {/* Type Selector (only for new) */}
+      <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
           {!isEdit && (
-            <div className="grid grid-cols-3 gap-1.5 rounded-none border-3 border-line bg-card p-1.5 shadow-cartoon-sm sm:max-w-md">
-              {typeOptions.map((opt) => {
-                const active = watchedType === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => changeType(opt.value)}
-                    aria-pressed={active}
-                    className={cn(
-                      "flex h-11 items-center justify-center gap-1.5 rounded-none border-2.5 text-sm font-black transition-colors",
-                      active ? "border-ink text-ink" : "border-transparent text-foreground hover:bg-accent"
-                    )}
-                    style={active ? { background: opt.color } : undefined}
-                  >
-                    {opt.value === "transfer" && <ArrowLeftRight className="h-4 w-4" strokeWidth={3} />}
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
+            <PillTabs
+              stretch
+              className="sm:max-w-md"
+              label={t("form.typeLabel")}
+              value={watchedType}
+              onChange={changeType}
+              options={[
+                { value: "expense", label: t("form.typeExpense") },
+                { value: "income", label: t("form.typeIncome") },
+                { value: "transfer", label: t("form.typeTransfer") },
+              ]}
+            />
           )}
 
-          {/* Amount */}
-          <div
-            className="rounded-cartoon border-3 border-line px-5 py-4 text-ink shadow-cartoon-lg"
-            style={{ background: activeType.color }}
+          <Panel
+            hero
+            tone={amountTone}
+            label={
+              <label htmlFor="amount" className="block">
+                {t("form.amountLabel")}
+              </label>
+            }
           >
-            <label htmlFor="amount" className="font-pixel text-[9px] uppercase">
-              {t("form.amountLabel")}
-            </label>
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-3xl font-semibold">Rp</span>
+            <div className="terminal-field mt-2.5 flex h-16 items-center gap-2 px-3 text-4xl leading-none">
+              <span aria-hidden="true" className={cn(watchedType === "income" ? "text-cartoon-lime" : watchedType === "transfer" ? "text-cartoon-sky" : "text-cartoon-pink")}>
+                {watchedType === "income" ? "+" : watchedType === "transfer" ? ">" : "−"}
+              </span>
               <input
                 {...register("amount", { valueAsNumber: true })}
                 id="amount"
                 type="number"
                 placeholder="0"
-                className="w-full min-w-0 border-0 bg-transparent p-0 font-display text-5xl font-bold text-ink outline-none placeholder:text-ink/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none lg:text-6xl"
+                className="h-full w-full min-w-0 border-0 bg-transparent p-0 text-cream outline-none placeholder:text-cream/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                 disabled={isSubmitting}
                 min="1"
                 step="1"
@@ -220,136 +202,113 @@ export function TransactionFormContent({
               />
             </div>
             {errors.amount && (
-              <p className="mt-1 text-sm font-black" role="alert">{errors.amount.message}</p>
+              <p className={errorText} role="alert">
+                {errors.amount.message}
+              </p>
             )}
-          </div>
+          </Panel>
 
-          {/* Category or destination account */}
-          <div className={section}>
-            {watchedType === "transfer" ? (
-              <>
-                <span className={sectionLabel}>{t("form.toAccountLabel")}</span>
-                <AccountPicker
-                  accounts={accounts.filter((acc) => acc.id !== watchedAccountId)}
-                  value={watch("to_account_id") || ""}
-                  onChange={(id) => setValue("to_account_id", id)}
-                  locale={localeObj}
-                />
-                {errors.to_account_id && (
-                  <p className="mt-2 text-sm font-bold text-destructive" role="alert">{errors.to_account_id.message}</p>
-                )}
-              </>
-            ) : (
-              <>
-                <span className={sectionLabel}>{t("form.categoryLabel")}</span>
-                {filteredCategories.length === 0 ? (
-                  <p className="text-sm font-bold text-muted-foreground">Belum ada kategori untuk tipe ini.</p>
-                ) : (
-                  <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 xl:grid-cols-8">
-                    {filteredCategories.map((cat, i) => {
-                      const selected = watchedCategoryId === cat.id;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setValue("category_id", cat.id)}
-                          aria-pressed={selected}
-                          className="flex flex-col items-center gap-1.5"
-                        >
-                          <CategorySticker
-                            category={cat}
-                            size="lg"
-                            tilt={selected ? (i % 2 === 0 ? -6 : 6) : 0}
-                            className={cn("transition-transform", selected && "scale-110 shadow-cartoon")}
-                          />
-                          <span className={cn("text-center text-xs leading-tight", selected ? "font-black" : "font-bold text-muted-foreground")}>
-                            {cat.name}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {errors.category_id && (
-                  <p className="mt-2 text-sm font-bold text-destructive" role="alert">{errors.category_id.message}</p>
-                )}
-              </>
-            )}
-          </div>
+          {/* Kategori, atau dompet tujuan kalau transfer */}
+          {watchedType === "transfer" ? (
+            <section>
+              <PixelLabel tone="sky">{t("form.toAccountLabel")}</PixelLabel>
+              <AccountPicker
+                accounts={accounts.filter((acc) => acc.id !== watchedAccountId)}
+                value={watch("to_account_id") || ""}
+                onChange={(id) => setValue("to_account_id", id)}
+                locale={locale}
+              />
+              {errors.to_account_id && (
+                <p className={errorText} role="alert">
+                  {errors.to_account_id.message}
+                </p>
+              )}
+            </section>
+          ) : (
+            <section>
+              <PixelLabel tone="yellow">{t("form.categoryLabel")}</PixelLabel>
+              {filteredCategories.length === 0 ? (
+                <p className="mt-1.5 text-muted-foreground">&gt; Belum ada kategori untuk jenis ini</p>
+              ) : (
+                <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+                  {filteredCategories.map((cat) => {
+                    const selected = watchedCategoryId === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setValue("category_id", cat.id)}
+                        aria-pressed={selected}
+                        className={cn(PICK, selected ? PICKED : "bg-segment hover:brightness-110")}
+                      >
+                        <CategorySticker category={cat} size="sm" />
+                        <span className="min-w-0 truncate">{cat.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {errors.category_id && (
+                <p className={errorText} role="alert">
+                  {errors.category_id.message}
+                </p>
+              )}
+            </section>
+          )}
 
-          {/* Source account */}
-          <div className={section}>
-            <span className={sectionLabel}>{t("form.accountLabel")}</span>
-            <AccountPicker
-              accounts={accounts}
-              value={watchedAccountId}
-              onChange={(id) => setValue("account_id", id)}
-              locale={localeObj}
-            />
+          <section>
+            <PixelLabel tone="sky">{t("form.accountLabel")}</PixelLabel>
+            <AccountPicker accounts={accounts} value={watchedAccountId} onChange={(id) => setValue("account_id", id)} locale={locale} />
             {errors.account_id && (
-              <p className="mt-2 text-sm font-bold text-destructive" role="alert">{errors.account_id.message}</p>
+              <p className={errorText} role="alert">
+                {errors.account_id.message}
+              </p>
             )}
-          </div>
+          </section>
 
-          {/* Date + note */}
-          <div className={cn(section, "grid gap-5 sm:grid-cols-[260px_minmax(0,1fr)]")}>
+          <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <Label htmlFor="date" className={sectionLabel}>{t("form.dateLabel")}</Label>
-              <div className="mb-2.5 flex gap-2">
-                {[
-                  { label: "Hari ini", value: today },
-                  { label: "Kemarin", value: yesterday },
-                ].map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() => setValue("date", chip.value)}
-                    className={cn(
-                      "h-8 rounded-full border-2.5 border-line px-3 text-xs font-black",
-                      watchedDate === chip.value ? "bg-primary text-ink" : "bg-background"
-                    )}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-              <div className="relative">
-                <Calendar className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2" strokeWidth={2.5} />
-                <Input
-                  {...register("date")}
-                  id="date"
-                  type="date"
-                  className="pl-11"
-                  disabled={isSubmitting}
-                  max={today}
-                />
-              </div>
+              <Label htmlFor="date">{t("form.dateLabel")}</Label>
+              <PillTabs
+                className="mt-2.5"
+                label={t("form.dateLabel")}
+                value={String(watchedDate).slice(0, 10)}
+                onChange={(value) => setValue("date", value)}
+                options={[
+                  { value: today, label: "Hari ini" },
+                  { value: yesterday, label: "Kemarin" },
+                ]}
+              />
+              <Input {...register("date")} id="date" type="date" className="mt-2.5" disabled={isSubmitting} max={today} />
               {errors.date && (
-                <p className="mt-1 text-sm font-bold text-destructive" role="alert">{errors.date.message}</p>
+                <p className={errorText} role="alert">
+                  {errors.date.message}
+                </p>
               )}
             </div>
             <div>
-              <Label htmlFor="note" className={sectionLabel}>{t("form.noteLabel")}</Label>
+              <Label htmlFor="note">{t("form.noteLabel")}</Label>
               <Textarea
                 {...register("note")}
                 id="note"
                 placeholder={t("form.notePlaceholder")}
-                className="min-h-[96px]"
+                className="mt-2.5 min-h-[96px]"
                 disabled={isSubmitting}
                 maxLength={500}
               />
               {errors.note && (
-                <p className="mt-1 text-sm font-bold text-destructive" role="alert">{errors.note.message}</p>
+                <p className={errorText} role="alert">
+                  {errors.note.message}
+                </p>
               )}
             </div>
           </div>
 
-          {/* Recurring Toggle */}
-          <div className={section}>
+          <Panel>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <Label className="font-display text-lg font-semibold">{t("form.recurringLabel")}</Label>
-                <p className="text-sm font-bold text-muted-foreground">{t("form.recurringDescription")}</p>
+                <p>{t("form.recurringLabel")}</p>
+                <p className="text-sm normal-case text-muted-foreground">{t("form.recurringDescription")}</p>
               </div>
               <Switch
                 checked={watchedIsRecurring}
@@ -368,14 +327,12 @@ export function TransactionFormContent({
             {showRecurring && (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label className={sectionLabel}>{t("form.recurringFrequency")}</Label>
+                  <Label>{t("form.recurringFrequency")}</Label>
                   <Select
                     value={watch("recurring_rule.frequency") || "monthly"}
-                    onValueChange={(value) =>
-                      setValue("recurring_rule.frequency", value as "daily" | "weekly" | "monthly" | "yearly")
-                    }
+                    onValueChange={(value) => setValue("recurring_rule.frequency", value as "daily" | "weekly" | "monthly" | "yearly")}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="mt-1.5">
                       <SelectValue placeholder={t("form.recurringFrequencyPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -387,18 +344,14 @@ export function TransactionFormContent({
                   </Select>
                 </div>
                 <div>
-                  <Label className={sectionLabel}>{t("form.recurringEndDate")}</Label>
-                  <Input
-                    type="date"
-                    {...register("recurring_rule.end_date")}
-                    min={today}
-                  />
+                  <Label>{t("form.recurringEndDate")}</Label>
+                  <Input type="date" {...register("recurring_rule.end_date")} min={today} className="mt-1.5" />
                 </div>
                 {(watch("recurring_rule.frequency") || "monthly") === "monthly" && (
-                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2.5 border-line bg-background p-3.5 sm:col-span-2">
+                  <label className="flex cursor-pointer items-start gap-3 sm:col-span-2">
                     <input
                       type="checkbox"
-                      className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--primary))]"
+                      className="peer sr-only"
                       checked={Boolean(watch("recurring_rule.follow_payday"))}
                       onChange={(e) => {
                         const on = e.target.checked;
@@ -406,54 +359,59 @@ export function TransactionFormContent({
                         setValue("recurring_rule.day", on ? payday || Number(String(watch("date")).slice(8, 10)) : undefined);
                       }}
                     />
-                    <span>
-                      <span className="block text-sm font-black">Ikuti tanggal gajian</span>
-                      <span className="block text-xs font-bold text-muted-foreground">
-                        Tiap bulan tanggal {watch("recurring_rule.day") || payday || Number(String(watch("date")).slice(8, 10))}; kalau Sabtu/Minggu maju ke Jumat. Cocok untuk gaji. Transaksi ini sendiri tercatat di tanggal yang dipilih di atas, berikutnya dibuat otomatis.
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-ring",
+                        watch("recurring_rule.follow_payday") ? "bg-primary text-ink" : "bg-segment"
+                      )}
+                    >
+                      {watch("recurring_rule.follow_payday") && <PixelIcon name="check" className="w-3.5" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block leading-tight">Ikuti tanggal gajian</span>
+                      <span className="block text-xs normal-case text-muted-foreground">
+                        Tiap bulan tanggal {watch("recurring_rule.day") || payday || Number(String(watch("date")).slice(8, 10))}; kalau Sabtu/Minggu maju ke
+                        Jumat. Cocok untuk gaji. Transaksi ini sendiri tercatat di tanggal yang dipilih di atas, berikutnya dibuat otomatis.
                       </span>
                     </span>
                   </label>
                 )}
               </div>
             )}
-          </div>
+          </Panel>
 
-          {/* Error Message */}
           {submitError && (
-            <div className="rounded-2xl border-2.5 border-destructive bg-destructive/10 p-3 text-sm font-bold text-destructive" role="alert">
+            <p className="flex gap-2 normal-case text-destructive" role="alert">
+              <span aria-hidden="true">!</span>
               {submitError}
-            </div>
+            </p>
           )}
 
-          {/* Actions */}
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" size="lg" onClick={() => router.back()} disabled={isSubmitting}>
-              <ArrowLeft className="mr-2 h-4 w-4" strokeWidth={3} />
+          <div className="flex gap-2.5">
+            <Button type="button" variant="secondary" size="lg" onClick={() => router.back()} disabled={isSubmitting}>
               {ct("cancel")}
             </Button>
             <Button type="submit" size="lg" className="flex-1" disabled={isSubmitting}>
-              <Check className="mr-2 h-5 w-5" strokeWidth={3.5} />
               {isSubmitting ? (isEdit ? t("form.updating") : t("form.submitting")) : ct("save")}
             </Button>
           </div>
         </div>
 
-        {/* Side tip (desktop) */}
         <aside className="hidden lg:block">
-          <div className="sticky top-0 flex flex-col items-center gap-2.5 rounded-cartoon border-3 border-line bg-cartoon-yellow p-5 text-center text-ink shadow-cartoon">
-            <LiveMascot size={96} />
-            <p className="font-display text-lg font-semibold">Tips dari Koin</p>
-            <p className="text-sm font-extrabold">
-              Catat langsung setelah bayar biar nggak lupa. Kopi kecil-kecil lama-lama jadi bukit!
-            </p>
-          </div>
+          <MascotBubble
+            mood="happy"
+            lines={["Catat langsung setelah bayar biar nggak lupa.", "Kopi kecil-kecil lama-lama jadi bukit!", "Lebih cepat lagi: ketik di kolom perintah di BASE."]}
+          />
         </aside>
       </div>
     </form>
   );
 }
 
-const ACCOUNT_COLORS = ["#5ad1ff", "#ffd23f", "#7ef0c8", "#ff6fa1", "#b49cff", "#ff9f43"];
+const PICK =
+  "flex h-12 min-w-0 items-center gap-2.5 px-2 text-left leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const PICKED = "bg-cartoon-yellow text-ink";
 
 function AccountPicker({
   accounts,
@@ -467,30 +425,23 @@ function AccountPicker({
   locale: string;
 }) {
   if (accounts.length === 0) {
-    return <p className="text-sm font-bold text-muted-foreground">Belum ada akun.</p>;
+    return <p className="mt-1.5 text-muted-foreground">&gt; Belum ada dompet</p>;
   }
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-      {accounts.map((acc, i) => {
+    <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {accounts.map((acc) => {
         const selected = value === acc.id;
-        const color = acc.color || ACCOUNT_COLORS[i % ACCOUNT_COLORS.length];
         return (
           <button
             key={acc.id}
             type="button"
             onClick={() => onChange(acc.id)}
             aria-pressed={selected}
-            className={cn(
-              "flex min-w-0 items-center gap-2.5 rounded-2xl border-3 px-3 py-2.5 text-left transition-all",
-              selected ? "border-ink bg-primary text-ink shadow-cartoon-sm" : "border-line bg-background"
-            )}
+            className={cn(PICK, "h-14", selected ? PICKED : "bg-segment hover:brightness-110")}
           >
-            <Sticker color={color} size="sm" className="font-display text-sm font-bold">
-              {acc.name.charAt(0).toUpperCase()}
-            </Sticker>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-black">{acc.name}</span>
-              <span className="block truncate text-[11px] font-extrabold opacity-75">
+              <span className="block truncate">{acc.name}</span>
+              <span className={cn("block truncate text-xs leading-tight", !selected && "text-muted-foreground")}>
                 {formatCurrency(acc.balance, acc.currency, locale)}
               </span>
             </span>

@@ -9,8 +9,8 @@ export const transactionSchema = z
     type: z.enum(["income", "expense", "transfer"]),
     amount: z.coerce.number().positive("Jumlah harus lebih dari 0").max(999999999999, "Jumlah terlalu besar"),
     category_id: optionalId("Kategori tidak valid"),
-    account_id: z.string().uuid("Akun tidak valid"),
-    to_account_id: optionalId("Akun tujuan tidak valid"),
+    account_id: z.string().uuid("Dompet tidak valid"),
+    to_account_id: optionalId("Dompet tujuan tidak valid"),
     date: z.string().refine((val) => !isNaN(Date.parse(val)), "Tanggal tidak valid"),
     note: z.string().max(500, "Catatan maksimal 500 karakter").optional(),
     is_recurring: z.boolean().default(false),
@@ -31,9 +31,9 @@ export const transactionSchema = z
   .superRefine((data, ctx) => {
     if (data.type === "transfer") {
       if (!data.to_account_id) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["to_account_id"], message: "Akun tujuan wajib dipilih" });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["to_account_id"], message: "Dompet tujuan wajib dipilih" });
       } else if (data.to_account_id === data.account_id) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["to_account_id"], message: "Akun tujuan harus berbeda dari akun asal" });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["to_account_id"], message: "Dompet tujuan harus berbeda dari dompet asal" });
       }
     } else if (!data.category_id) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["category_id"], message: "Kategori wajib dipilih" });

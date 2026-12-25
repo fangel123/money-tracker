@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Pause, Play, Plus, Edit, Square, MoreVertical, Banknote, Repeat } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
@@ -16,11 +15,11 @@ import {
 } from "@/lib/recurring";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
-import { StatCard } from "@/components/common/StatCard";
-import { CategorySticker } from "@/components/common/CategorySticker";
-import { LiveMascot } from "@/components/common/LiveMascot";
-import { MascotBubble } from "@/components/common/MascotBubble";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { LogRow } from "@/components/common/LogRow";
+import { DialogBox, MascotBubble } from "@/components/common/MascotBubble";
+import { Panel, PixelLabel } from "@/components/common/Panel";
+import { RowMenu } from "@/components/common/RowMenu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -119,131 +118,117 @@ export function RecurringContent({
           "Aku yang catat, kamu tinggal santai.",
         ];
 
+  const leftover = Math.round(monthlyIncome - monthlyExpense);
+  const sections = [
+    { title: "Aktif", tone: "green" as const, items: items.filter((i) => !i.recurring_rule.paused) },
+    { title: "Dijeda", tone: "muted" as const, items: items.filter((i) => i.recurring_rule.paused) },
+  ].filter((section) => section.items.length > 0);
+
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader
-        title="Rutin"
-        description="Gaji, tagihan, dan langganan yang tercatat otomatis"
-        action={
-          <Button asChild>
-            <Link href="/transactions/new?recurring=1">
-              <Plus className="h-5 w-5 sm:mr-1.5" strokeWidth={3} />
-              <span className="hidden sm:inline">Rutin Baru</span>
-            </Link>
-          </Button>
-        }
-      />
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="Rutin" description="Gaji, tagihan, dan langganan tercatat otomatis." />
 
-      {items.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-5">
-          <StatCard color="#7ef0c8" label="Masuk rutin / bln" value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyIncome))}</span>} note={`${active.filter((i) => i.type === "income").length} aktif`} icon={<Banknote />} />
-          <StatCard color="#ff6fa1" label="Keluar rutin / bln" value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyExpense))}</span>} note={`${active.filter((i) => i.type === "expense").length} aktif`} icon={<Repeat />} />
-          <StatCard
-            className="col-span-2 lg:col-span-1"
-            label="Sisa setelah rutin"
-            value={<span className="text-[22px] sm:text-[28px]">{formatCurrency(Math.round(monthlyIncome - monthlyExpense))}</span>}
-            note="perkiraan per bulan"
-            valueClassName={monthlyIncome - monthlyExpense < 0 ? "text-expense" : undefined}
-          />
+      <div className="mt-5 grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+          {items.length > 0 && (
+            <Panel hero tone="yellow" label="Tiap bulan" right="Perkiraan">
+              <LogRow className="mt-1.5 py-0.5" name="Masuk" value={`+${formatCurrency(Math.round(monthlyIncome))}`} valueClassName="text-income" />
+              <LogRow className="py-0.5" name="Keluar" value={`−${formatCurrency(Math.round(monthlyExpense))}`} valueClassName="text-expense" />
+              <LogRow
+                className="py-0.5"
+                name="Sisa"
+                value={`${leftover < 0 ? "−" : ""}${formatCurrency(Math.abs(leftover))}`}
+                valueClassName={leftover < 0 ? "text-expense" : "text-gold"}
+              />
+            </Panel>
+          )}
+          <MascotBubble mood="happy" lines={recurringLines} />
+
+          {!hasSalary && (
+            <section>
+              <DialogBox>
+                Catat gaji otomatis tiap bulan{payday ? ` tanggal ${payday}` : ""}? Kalau jatuh Sabtu/Minggu, maju ke Jumat.
+              </DialogBox>
+              <p className="mt-3 text-sm normal-case text-muted-foreground">
+                {lastSalary &&
+                  `Patokannya gaji terakhirmu (${formatDay(lastSalary.date)}, ${formatCurrency(lastSalary.amount)}), jadi tidak ada yang dobel. `}
+                {!payday && "Atur dulu tanggal gajian di Pengaturan supaya ikut aturan Sabtu/Minggu."}
+              </p>
+              <Button asChild className="mt-3 w-full">
+                <Link
+                  href={
+                    lastSalary
+                      ? `/transactions/${lastSalary.id}/edit?recurring=1&payday=1`
+                      : "/transactions/new?type=income&recurring=1&payday=1"
+                  }
+                >
+                  Atur gaji
+                </Link>
+              </Button>
+            </section>
+          )}
         </div>
-      )}
 
-      <MascotBubble mood="happy" lines={recurringLines} size={64} className="lg:max-w-3xl" />
-
-      {!hasSalary && (
-        <section className="flex flex-col gap-4 rounded-cartoon border-3 border-line bg-cartoon-lime p-5 text-ink shadow-cartoon sm:flex-row sm:items-center">
-          <LiveMascot size={64} />
-          <div className="flex-1">
-            <h2 className="font-display text-xl font-semibold">Catat gaji otomatis</h2>
-            <p className="text-sm font-extrabold">
-              Gaji tercatat sendiri tiap bulan{payday ? ` tanggal ${payday}` : ""}. Kalau jatuh Sabtu/Minggu, otomatis maju ke Jumat.
-              {lastSalary &&
-                ` Pakai gaji terakhirmu (${formatDay(lastSalary.date)}, ${formatCurrency(lastSalary.amount)}) sebagai patokan, jadi tidak ada yang dobel.`}
-              {!payday && " Atur dulu Tanggal gajian di Pengaturan supaya ikut aturan Sabtu/Minggu."}
+        <div className="flex min-w-0 flex-col gap-7 lg:col-start-1 lg:row-start-1">
+          {items.length === 0 && (
+            <p className="normal-case text-muted-foreground">
+              Tagihan internet, kos, langganan, atau cicilan bisa dicatat otomatis. Tekan tombol di bawah, atau aktifkan “Transaksi berulang” saat
+              mencatat transaksi.
             </p>
-          </div>
-          <Button asChild variant="outline" className="shrink-0 bg-white text-ink">
-            <Link
-              href={
-                lastSalary
-                  ? `/transactions/${lastSalary.id}/edit?recurring=1&payday=1`
-                  : "/transactions/new?type=income&recurring=1&payday=1"
-              }
-            >
-              Atur gaji
-            </Link>
-          </Button>
-        </section>
-      )}
-
-      {items.length === 0 ? (
-        <section className="flex flex-col items-center gap-2 rounded-cartoon border-3 border-line bg-card px-6 py-12 text-center shadow-cartoon">
-          <h2 className="font-display text-xl font-semibold">Belum ada transaksi rutin</h2>
-          <p className="max-w-md text-sm font-bold text-muted-foreground">
-            Tagihan internet, kos, langganan, atau cicilan bisa dicatat otomatis. Buat dari tombol Rutin Baru, atau aktifkan “Transaksi berulang” saat mencatat transaksi.
-          </p>
-        </section>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 lg:gap-5">
-          {items.map((item, idx) => {
-            const rule = item.recurring_rule;
-            const next = upcomingOccurrence(item.lastDate, rule, anchorDayOf(item.date), today);
-            const paused = Boolean(rule.paused);
-            const title = item.note || (item.type === "transfer" ? `${item.accountName} → ${item.toAccountName}` : item.category?.name) || "Transaksi rutin";
-            return (
-              <article key={item.id} className={cn("flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon", paused && "opacity-70")}>
-                <div className="flex items-start gap-3">
-                  <CategorySticker category={item.category} isTransfer={item.type === "transfer"} size="lg" tilt={idx % 2 ? 3 : -3} />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-display text-lg font-semibold">{title}</h3>
-                    <p className="text-xs font-bold text-muted-foreground">
-                      {describe(rule, item.date)} · {item.accountName}
-                    </p>
-                  </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-line bg-background" aria-label={`Aksi untuk ${title}`}>
-                        <MoreVertical className="h-4 w-4" strokeWidth={3} />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild className="cursor-pointer">
-                        <Link href={`/transactions/${item.id}/edit`}>
-                          <Edit className="mr-2 h-4 w-4" /> Ubah
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => setStopping(item)} className="cursor-pointer text-destructive focus:text-destructive">
-                        <Square className="mr-2 h-4 w-4" /> Hentikan
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-
-                <p className={cn("font-display text-[28px] font-bold leading-none", item.type === "income" ? "text-income" : item.type === "expense" ? "text-expense" : "")}>
-                  {item.type === "income" ? "+" : item.type === "expense" ? "−" : ""}
-                  {formatCurrency(Number(item.amount))}
-                </p>
-
-                <div className="mt-auto flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-black text-ink",
-                      paused ? "bg-cartoon-sand" : "bg-cartoon-yellow"
-                    )}
-                  >
-                    {paused ? "Dijeda" : next ? `Berikutnya ${formatDay(next)}` : "Selesai"}
-                  </span>
-                  <Button size="sm" variant="outline" disabled={busyId === item.id} onClick={() => (paused ? resume(item) : pause(item))}>
-                    {paused ? <Play className="mr-1.5 h-4 w-4" strokeWidth={3} /> : <Pause className="mr-1.5 h-4 w-4" strokeWidth={3} />}
-                    {paused ? "Lanjutkan" : "Jeda"}
-                  </Button>
-                </div>
-              </article>
-            );
-          })}
+          )}
+          {sections.map((section) => (
+            <section key={section.title}>
+              <PixelLabel tone={section.tone}>{section.title}</PixelLabel>
+              <div className="mt-1.5 flex flex-col gap-1.5">
+                {section.items.map((item) => {
+                  const rule = item.recurring_rule;
+                  const paused = Boolean(rule.paused);
+                  const next = upcomingOccurrence(item.lastDate, rule, anchorDayOf(item.date), today);
+                  const title =
+                    item.note || (item.type === "transfer" ? `${item.accountName} > ${item.toAccountName}` : item.category?.name) || "Transaksi rutin";
+                  return (
+                    <LogRow
+                      key={item.id}
+                      className={paused ? "opacity-70" : undefined}
+                      name={title}
+                      detail={
+                        <>
+                          {describe(rule, item.date)} · {item.accountName}
+                          <span className={cn("block truncate", !paused && next && "text-gold")}>
+                            {paused ? "Dijeda" : next ? `Berikutnya ${formatDay(next)}` : "Selesai"}
+                          </span>
+                        </>
+                      }
+                      value={`${item.type === "income" ? "+" : item.type === "expense" ? "−" : ""}${formatCurrency(Number(item.amount))}`}
+                      valueClassName={item.type === "income" ? "text-income" : item.type === "expense" ? "text-expense" : "text-signal"}
+                      action={
+                        <RowMenu label={`Aksi untuk ${title}`}>
+                          <DropdownMenuItem disabled={busyId === item.id} onClick={() => (paused ? resume(item) : pause(item))}>
+                            {paused ? "Lanjutkan" : "Jeda"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/transactions/${item.id}/edit`}>Ubah</Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => setStopping(item)} className="text-destructive focus:text-destructive">
+                            Hentikan
+                          </DropdownMenuItem>
+                        </RowMenu>
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
-      )}
+      </div>
+
+      <div className="mt-auto pt-8">
+        <Button asChild variant="yellow" size="lg" className="w-full lg:w-auto">
+          <Link href="/transactions/new?recurring=1">+ Rutin baru</Link>
+        </Button>
+      </div>
 
       <AlertDialog open={!!stopping} onOpenChange={(open) => !open && setStopping(null)}>
         <AlertDialogContent>
@@ -256,7 +241,6 @@ export function RecurringContent({
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive"
               onClick={() => {
                 if (stopping) stop(stopping);
                 setStopping(null);

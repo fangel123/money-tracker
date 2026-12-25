@@ -13,17 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Flag, Plus, CheckCircle2, ChevronRight, Target, PiggyBank } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
-import { CartoonBar } from "@/components/common/HeroCard";
-import { Sticker } from "@/components/common/Sticker";
-import { Mascot } from "@/components/common/Mascot";
-import { LiveMascot, celebrateKoin } from "@/components/common/LiveMascot";
-import { Jar } from "@/components/common/Jar";
-import { DynamicIcon } from "@/components/common/DynamicIcon";
+import { celebrateKoin } from "@/components/common/LiveMascot";
+import { HpBar, HpRow } from "@/components/common/HpBar";
+import { LogRow } from "@/components/common/LogRow";
+import { MascotBubble } from "@/components/common/MascotBubble";
+import { Panel, PixelLabel } from "@/components/common/Panel";
 import { EmptyState } from "@/components/common/EmptyState";
-import { StatCard } from "@/components/common/StatCard";
 import {
   goalSchema,
   type GoalFormData,
@@ -37,8 +34,6 @@ interface GoalsContentProps {
   accounts: any[];
   categories: any[];
 }
-
-const GOAL_COLORS = ["#7ef0c8", "#5ad1ff", "#b49cff", "#ffd23f", "#ff6fa1", "#ff9f43"];
 
 export function GoalsContent({ user, initialGoals, dbReady, accounts, categories }: GoalsContentProps) {
   const router = useRouter();
@@ -81,11 +76,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
   const goalPercent = (g: { current_amount: number; target_amount: number }) =>
     Number(g.target_amount) > 0 ? Math.min(100, Math.round((Number(g.current_amount) / Number(g.target_amount)) * 100)) : 0;
   const monthYear = (date: string) => new Date(date).toLocaleDateString("id-ID", { month: "short", year: "numeric" });
-  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "akun";
-  const goalColor = (name: string) => {
-    const idx = displayGoals.findIndex((g) => g.name === name);
-    return GOAL_COLORS[(idx < 0 ? 0 : idx) % GOAL_COLORS.length];
-  };
+  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "dompet";
 
   const createMutation = useMutation({
     mutationFn: async (data: GoalFormData) => {
@@ -153,167 +144,107 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
     onError: (error: any) => toast.error(error.message || "Gagal menabung"),
   });
 
+  const totalPercent = totalTarget > 0 ? (totalCurrent / totalTarget) * 100 : 0;
+  const done = displayGoals.filter((g) => goalPercent(g) >= 100).length;
+  const lines = [
+    nearestGoal
+      ? `${nearestGoal.name} jatuh tempo ${monthYear(nearestGoal.deadline)}. Baru ${goalPercent(nearestGoal)}%, ayo tambah!`
+      : done > 0
+        ? `${done} misi sudah tercapai. Keren!`
+        : "Sedikit-sedikit, lama-lama jadi bukit koin.",
+    savedThisMonth > 0
+      ? `Bulan ini kamu sudah nabung ${formatCurrency(savedThisMonth)} dalam ${depositsThisMonth.length} kali setor.`
+      : "Bulan ini belum ada setoran. Mulai dari yang kecil, yuk!",
+  ];
+
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader
-        title="Goals"
-        description="Wujudkan impian finansial Anda"
-        action={
-          <Button onClick={() => setShowForm(true)} aria-label="Tambah goal">
-            <Plus className="h-5 w-5 sm:mr-1.5" strokeWidth={3} />
-            <span className="hidden sm:inline">Impian Baru</span>
-          </Button>
-        }
-      />
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="Misi tabungan" description="Wujudkan impian finansialmu." />
 
-      {/* Total Ringkasan */}
-      {displayGoals.length > 0 && (
-        <div className="lg:grid lg:grid-cols-4 lg:gap-5">
-        <section className="relative lg:col-span-2 flex items-center gap-4 overflow-hidden rounded-cartoon border-3 border-line bg-cartoon-mint p-5 text-ink shadow-cartoon-lg lg:p-6">
-          <div className="min-w-0 flex-1">
-            <p className="font-pixel text-[9px] uppercase">Sudah terkumpul</p>
-            <p className="mt-1.5 font-display text-[40px] font-bold leading-none lg:text-[46px]">{formatCurrency(totalCurrent)}</p>
-            <p className="mt-1.5 text-sm font-extrabold">
-              dari total target {formatCurrency(totalTarget)} · {totalTarget > 0 ? Math.min(100, Math.round((totalCurrent / totalTarget) * 100)) : 0}%
-            </p>
-            <CartoonBar
-              className="mt-3"
-              color="#ffd23f"
-              percent={totalTarget > 0 ? Math.round((totalCurrent / totalTarget) * 100) : 0}
-            />
-          </div>
-          <Jar
-            ratio={totalTarget > 0 ? totalCurrent / totalTarget : 0}
-            label={`Celengan semua impian, ${totalTarget > 0 ? Math.min(100, Math.round((totalCurrent / totalTarget) * 100)) : 0}% terisi`}
-            lid="#ff6fa1"
-            className="mt-8 w-20 self-end lg:w-24"
-            topper={<LiveMascot size={32} mood={displayGoals.some((g) => Number(g.current_amount) >= Number(g.target_amount)) ? "celebrate" : "happy"} />}
-          />
-        </section>
-        <StatCard
-          className="hidden lg:flex"
-          color="#ffd23f"
-          label="Goal terdekat"
-          value={<span className="text-[26px]">{nearestGoal ? nearestGoal.name : "—"}</span>}
-          note={nearestGoal ? `${monthYear(nearestGoal.deadline)} · ${goalPercent(nearestGoal)}%` : "Belum ada tenggat"}
-          icon={<Flag />}
+      {displayGoals.length === 0 ? (
+        <EmptyState
+          className="flex-1"
+          titleKey="goals.empty.title"
+          descriptionKey="goals.empty.description"
+          actionKey="goals.empty.action"
+          onAction={() => setShowForm(true)}
         />
-        <StatCard
-          className="hidden lg:flex"
-          label="Nabung bulan ini"
-          value={formatCurrency(savedThisMonth)}
-          note={`${depositsThisMonth.length} kali setor`}
-          icon={<PiggyBank />}
-        />
-        </div>
-      )}
+      ) : (
+        <>
+          <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+              <Panel hero tone="green" label="Terkumpul" right={`${Math.min(100, Math.round(totalPercent))}%`}>
+                <HpBar size="lg" tone="green" percent={totalPercent} label={`Semua misi, ${Math.round(totalPercent)} persen terkumpul`} className="mt-2.5" />
+                <div className="mt-2 flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate text-4xl">{formatCurrency(totalCurrent)}</span>
+                  <span className="shrink-0 text-muted-foreground">/ {formatCurrency(totalTarget)}</span>
+                </div>
+              </Panel>
+              <MascotBubble mood={done > 0 ? "celebrate" : "happy"} lines={lines} />
+            </div>
 
-      {/* Daftar Goals */}
-      <div className="grid gap-4 md:grid-cols-2 lg:gap-5 xl:grid-cols-4">
-        {displayGoals.length === 0 ? (
-          <div className="bg-card rounded-cartoon border-3 border-line shadow-cartoon md:col-span-full">
-            <EmptyState titleKey="goals.empty.title" descriptionKey="goals.empty.description" />
+            <ul className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              {displayGoals.map((goal) => {
+                const progress = goalPercent(goal);
+                const isCompleted = progress >= 100;
+                // Setoran per bulan yang dibutuhkan supaya tepat waktu
+                const monthsLeft = goal.deadline
+                  ? Math.max(
+                      1,
+                      (new Date(goal.deadline).getFullYear() - now.getFullYear()) * 12 + new Date(goal.deadline).getMonth() - now.getMonth()
+                    )
+                  : null;
+                const perMonth = monthsLeft ? Math.ceil((Number(goal.target_amount) - Number(goal.current_amount)) / monthsLeft) : null;
+                const note = [
+                  `${formatCurrency(goal.current_amount)} / ${formatCurrency(goal.target_amount)}`,
+                  goal.deadline && `target ${monthYear(goal.deadline)}`,
+                  !isCompleted && perMonth !== null && perMonth > 0 && `${formatCurrency(perMonth)} per bulan`,
+                ].filter(Boolean);
+                return (
+                  <li key={goal.id} className="flex items-start gap-3.5">
+                    <HpRow
+                      className="flex-1"
+                      name={goal.name}
+                      value={isCompleted ? <span className="text-income">Tercapai!</span> : `${progress}%`}
+                      percent={progress}
+                      tone={isCompleted ? "green" : "sky"}
+                      barLabel={`${goal.name}, ${progress} persen terkumpul`}
+                      note={note.join(" · ")}
+                    />
+                    {!isCompleted && (
+                      <Button size="sm" className="mt-1.5" onClick={() => setContributingTo(goal)} aria-label={`Isi ${goal.name}`}>
+                        Isi
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {deposits.length > 0 && (
+              <section className="min-w-0 lg:col-start-2 lg:row-start-2">
+                <PixelLabel tone="sky">Log nabung</PixelLabel>
+                <div className="mt-1.5">
+                  {deposits.slice(0, 8).map((d) => (
+                    <LogRow
+                      key={d.id}
+                      name={(d.note || "").slice(SAVING_PREFIX.length)}
+                      detail={`${new Date(d.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} · dari ${accountName(d.account_id)}`}
+                      value={`+${formatCurrency(d.amount)}`}
+                      valueClassName="text-income"
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
-        ) : (
-          displayGoals.map((goal, index) => {
-            const progress = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
-            const isCompleted = progress >= 100;
-            const color = GOAL_COLORS[index % GOAL_COLORS.length];
-            // Setoran per bulan yang dibutuhkan supaya tepat waktu
-            const monthsLeft = goal.deadline
-              ? Math.max(
-                  1,
-                  (new Date(goal.deadline).getFullYear() - now.getFullYear()) * 12 + new Date(goal.deadline).getMonth() - now.getMonth()
-                )
-              : null;
-            const perMonth = monthsLeft ? Math.ceil((Number(goal.target_amount) - Number(goal.current_amount)) / monthsLeft) : null;
 
-            return (
-              <div key={goal.id} className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-                <div className="flex items-center justify-between">
-                  <Sticker color={color} size="lg" tilt={index % 2 === 0 ? -4 : 4} className="text-2xl">
-                    {!goal.icon ? <Flag /> : /^[a-z0-9-]+$/.test(goal.icon) ? <DynamicIcon name={goal.icon} /> : goal.icon}
-                  </Sticker>
-                  {isCompleted ? (
-                    <span className="flex items-center gap-1.5">
-                      <Mascot size={32} mood="celebrate" motion="full" />
-                      <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-cartoon-lime px-2.5 py-0.5 text-xs font-black text-ink">
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={3} /> Tercapai!
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="font-display text-[32px] font-bold leading-none">{progress}%</span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="truncate font-display text-xl font-semibold">{goal.name}</h3>
-                  {goal.deadline && (
-                    <p className="text-[13px] font-bold text-muted-foreground">
-                      Target {monthYear(goal.deadline)}
-                      {!isCompleted && perMonth !== null && perMonth > 0 && ` · ${formatCurrency(perMonth)}/bln lagi`}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-end gap-3">
-                  <Jar ratio={progress / 100} lid={color} label={`Celengan ${goal.name}, ${progress}% terisi`} className="w-16" />
-                  <div className="min-w-0 flex-1 pb-1">
-                    <CartoonBar percent={progress} color={color} className="h-[14px]" />
-                    <p className="mt-2 text-sm font-black">
-                      {formatCurrency(goal.current_amount)} <span className="font-bold text-muted-foreground">/ {formatCurrency(goal.target_amount)}</span>
-                    </p>
-                  </div>
-                </div>
-                <button
-                  disabled={isCompleted}
-                  onClick={() => setContributingTo(goal)}
-                  className="mt-auto flex h-10 items-center justify-center gap-1 self-start rounded-xl border-2.5 border-ink px-4 text-sm font-black text-ink shadow-cartoon-sm transition-transform active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:opacity-50"
-                  style={{ background: color }}
-                >
-                  <Plus className="h-4 w-4" strokeWidth={3} /> Nabung
-                </button>
-              </div>
-            );
-          })
-        )}
-        {displayGoals.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="hidden min-h-[220px] flex-col items-center justify-center gap-3 rounded-cartoon border-3 border-dashed border-line p-6 text-center transition-colors hover:bg-card lg:flex"
-          >
-            <Sticker color="#5ce07a" size="lg" tilt={-6}>
-              <Plus />
-            </Sticker>
-            <span className="font-display text-lg font-semibold">Impian baru</span>
-            <span className="text-[13px] font-bold text-muted-foreground">Rumah, nikah, motor…</span>
-          </button>
-        )}
-      </div>
-
-      {/* Riwayat nabung */}
-      {deposits.length > 0 && (
-        <section className="rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-          <h2 className="mb-2 font-display text-xl font-semibold">Riwayat nabung</h2>
-          <ul className="grid gap-x-7 md:grid-cols-2">
-            {deposits.slice(0, 8).map((d) => {
-              const name = (d.note || "").slice(SAVING_PREFIX.length);
-              return (
-                <li key={d.id} className="flex items-center gap-2.5 border-b-2 border-dashed border-divider py-2">
-                  <Sticker color={goalColor(name)} size="sm">
-                    <Flag />
-                  </Sticker>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black">{name}</p>
-                    <p className="text-xs font-bold text-muted-foreground">
-                      {new Date(d.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} · dari {accountName(d.account_id)}
-                    </p>
-                  </div>
-                  <span className="text-sm font-black text-income">+{formatCurrency(d.amount)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+          <div className="mt-auto pt-8">
+            <Button variant="yellow" size="lg" className="w-full lg:w-auto" onClick={() => setShowForm(true)}>
+              + Misi baru
+            </Button>
+          </div>
+        </>
       )}
 
       <GoalFormDialog
@@ -372,36 +303,36 @@ function GoalFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Target Baru</DialogTitle>
+          <DialogTitle>Misi baru</DialogTitle>
         </DialogHeader>
-        <form id="goal-form" onSubmit={handleSubmit(submit)} className="space-y-5 py-4">
+        <form id="goal-form" onSubmit={handleSubmit(submit)} className="space-y-5">
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Nama Target</Label>
-            <Input {...register("name")} placeholder="Dana Darurat" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
-            {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
+            <Label>Nama Target</Label>
+            <Input {...register("name")} placeholder="Dana Darurat" className="mt-1.5" />
+            {errors.name && <p className="mt-1 text-xs normal-case text-destructive">{errors.name.message}</p>}
           </div>
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Target Jumlah</Label>
-            <Input {...register("target_amount")} type="number" placeholder="0" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
-            {errors.target_amount && <p className="mt-1 text-xs text-destructive">{errors.target_amount.message}</p>}
+            <Label>Target Jumlah</Label>
+            <Input {...register("target_amount")} type="number" placeholder="0" className="mt-1.5" />
+            {errors.target_amount && <p className="mt-1 text-xs normal-case text-destructive">{errors.target_amount.message}</p>}
           </div>
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Sudah Terkumpul (opsional)</Label>
-            <Input {...register("current_amount")} type="number" placeholder="0" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
+            <Label>Sudah Terkumpul (opsional)</Label>
+            <Input {...register("current_amount")} type="number" placeholder="0" className="mt-1.5" />
           </div>
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Target Tanggal (opsional)</Label>
-            <Input {...register("deadline")} type="date" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
+            <Label>Target Tanggal (opsional)</Label>
+            <Input {...register("deadline")} type="date" className="mt-1.5" />
           </div>
         </form>
 
         <DialogFooter>
-          <Button variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button type="submit" form="goal-form" className="rounded-full font-bold" disabled={isPending}>
+          <Button type="submit" form="goal-form" disabled={isPending}>
             {isPending ? "Menyimpan..." : "Simpan"}
           </Button>
         </DialogFooter>
@@ -427,7 +358,7 @@ function ContributeDialog({
 }) {
   const contributeSchema = z.object({
     amount: z.coerce.number().positive("Jumlah harus lebih dari 0"),
-    account_id: z.string().min(1, "Pilih akun terlebih dahulu"),
+    account_id: z.string().min(1, "Pilih dompet terlebih dahulu"),
     category_id: z.string().min(1, "Pilih kategori terlebih dahulu"),
   });
   type ContributeFormData = z.infer<typeof contributeSchema>;
@@ -453,56 +384,56 @@ function ContributeDialog({
 
   return (
     <Dialog open={!!goal} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] rounded-cartoon p-6 border-line shadow-2xl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Isi Tabungan: {goal?.name}</DialogTitle>
+          <DialogTitle>Isi Tabungan: {goal?.name}</DialogTitle>
         </DialogHeader>
-        <form id="contribute-form" onSubmit={handleSubmit(submit)} className="py-4 space-y-4">
+        <form id="contribute-form" onSubmit={handleSubmit(submit)} className="space-y-4">
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Jumlah</Label>
-            <Input {...register("amount")} type="number" placeholder="0" autoFocus className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
-            {errors.amount && <p className="mt-1 text-xs text-destructive">{errors.amount.message}</p>}
+            <Label>Jumlah</Label>
+            <Input {...register("amount")} type="number" placeholder="0" autoFocus className="mt-1.5" />
+            {errors.amount && <p className="mt-1 text-xs normal-case text-destructive">{errors.amount.message}</p>}
           </div>
 
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Dari Akun</Label>
+            <Label>Dari dompet</Label>
             <Select value={watch("account_id")} onValueChange={(v) => setValue("account_id", v)}>
-              <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
-                <SelectValue placeholder="Pilih akun" />
+              <SelectTrigger className="mt-1.5">
+                <SelectValue placeholder="Pilih dompet" />
               </SelectTrigger>
-              <SelectContent className="rounded-2xl border-line">
+              <SelectContent>
                 {accounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id} className="rounded-xl">
+                  <SelectItem key={acc.id} value={acc.id}>
                     {acc.name} ({formatCurrency(acc.balance)})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.account_id && <p className="mt-1 text-xs text-destructive">{errors.account_id.message}</p>}
+            {errors.account_id && <p className="mt-1 text-xs normal-case text-destructive">{errors.account_id.message}</p>}
           </div>
 
           <div>
-            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Kategori</Label>
+            <Label>Kategori</Label>
             <Select value={watch("category_id")} onValueChange={(v) => setValue("category_id", v)}>
-              <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
+              <SelectTrigger className="mt-1.5">
                 <SelectValue placeholder="Pilih kategori" />
               </SelectTrigger>
-              <SelectContent className="rounded-2xl border-line">
+              <SelectContent>
                 {expenseCategories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id} className="rounded-xl">
+                  <SelectItem key={cat.id} value={cat.id}>
                     {cat.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.category_id && <p className="mt-1 text-xs text-destructive">{errors.category_id.message}</p>}
+            {errors.category_id && <p className="mt-1 text-xs normal-case text-destructive">{errors.category_id.message}</p>}
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" className="rounded-full" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button type="submit" form="contribute-form" className="rounded-full font-bold" disabled={isPending}>
+          <Button type="submit" form="contribute-form" disabled={isPending}>
             {isPending ? "Menyimpan..." : "Simpan"}
           </Button>
         </DialogFooter>

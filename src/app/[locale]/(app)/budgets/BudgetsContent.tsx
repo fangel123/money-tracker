@@ -1,30 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { cn, formatCurrency, formatDate, getPeriodRange } from "@/lib/utils";
+import { cn, formatCurrency, getPeriodRange } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Plus, Edit, Trash2, AlertTriangle, Calendar, Target, MoreVertical, BarChart3, Wallet } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { budgetSchema, type BudgetFormData } from "@/lib/validators/budget";
 import { Budget, Category } from "@/types/domain";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { DynamicIcon } from "@/components/common/DynamicIcon";
-import { CategorySticker } from "@/components/common/CategorySticker";
+import { planRepair } from "@/lib/budget-repair";
+import { HpRow } from "@/components/common/HpBar";
+import { celebrateKoin } from "@/components/common/LiveMascot";
+import { DialogBox, MascotBubble } from "@/components/common/MascotBubble";
 import { PageHeader } from "@/components/common/PageHeader";
-import { HeroCard, CartoonBar } from "@/components/common/HeroCard";
-import { StatCard } from "@/components/common/StatCard";
-import { Shield } from "@/components/common/Shield";
-import { MascotBubble } from "@/components/common/MascotBubble";
-import type { MascotMood } from "@/components/common/Mascot";
+import { PillTabs } from "@/components/common/PillTabs";
+import { PixelLabel } from "@/components/common/Panel";
+
+const PERIODS = ["weekly", "monthly", "yearly"] as const;
+type Period = (typeof PERIODS)[number];
+/** Perisai pecah yang dipilih "Biarkan" (disimpan di HP); muncul lagi kalau kekurangannya berubah. */
+const IGNORED_KEY = "koin-ignored-repairs";
 
 interface BudgetsContentProps {
   locale: "id" | "en";
@@ -36,10 +38,19 @@ interface BudgetsContentProps {
 export function BudgetsContent({ locale, userId, initialBudgets, initialCategories }: BudgetsContentProps) {
   const t = useTranslations("budgets");
   const ct = useTranslations("common");
+  const et = useTranslations("errors");
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
-  const [currentPeriod, setCurrentPeriod] = useState<"weekly" | "monthly" | "yearly">("monthly");
+  const [chosenPeriod, setChosenPeriod] = useState<Period>("monthly");
+  const [ignored, setIgnored] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setIgnored(JSON.parse(localStorage.getItem(IGNORED_KEY) || "[]"));
+    } catch {
+      setIgnored([]);
+    }
+  }, []);
 
   const { data: budgets = [] } = useQuery({
     queryKey: ["budgets", userId],
@@ -84,8 +95,10 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
   });
 
   const saveMutation = useMutation({
-    mutationFn: async (data: BudgetFormData) => {
+    mutationFn: async (form: BudgetFormData) => {
       const supabase = createBrowserSupabaseClient();
+      // Kolom DATE menolak string kosong
+      const data = { ...form, end_date: form.end_date || null };
       if (editingBudget) {
         const { error } = await supabase.from("budgets").update(data).eq("id", editingBudget.id);
         if (error) throw error;
@@ -94,11 +107,42 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
         if (error) throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (_, data) => {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["reminders"] });
+      setChosenPeriod(data.period);
       setShowForm(false);
       setEditingBudget(null);
     },
+    onError: () => toast.error(t("form.error")),
+  });
+
+  // Pindahkan sisa batas dari perisai lain ke perisai yang pecah. Satu upsert = satu perintah SQL,
+  // jadi semua baris berubah bersamaan atau tidak sama sekali.
+  const repairMutation = useMutation({
+    mutationFn: async ({ rows }: { rows: Budget[]; name: string }) => {
+      const supabase = createBrowserSupabaseClient();
+      const { error } = await supabase.from("budgets").upsert(
+        rows.map(({ id, user_id, category_id, amount, period, start_date, end_date, alert_threshold }) => ({
+          id,
+          user_id,
+          category_id,
+          amount,
+          period,
+          start_date,
+          end_date,
+          alert_threshold,
+        }))
+      );
+      if (error) throw error;
+    },
+    onSuccess: (_, { name }) => {
+      queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["reminders"] });
+      toast.success(t("shield.repaired", { name }));
+      celebrateKoin();
+    },
+    onError: () => toast.error(t("shield.repairError")),
   });
 
   const deleteMutation = useMutation({
@@ -109,7 +153,11 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      queryClient.invalidateQueries({ queryKey: ["reminders"] });
+      setShowForm(false);
+      setEditingBudget(null);
     },
+    onError: () => toast.error(et("generic")),
   });
 
   const handleEdit = (budget: Budget) => {
@@ -117,305 +165,191 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
     setShowForm(true);
   };
 
-  const filteredBudgets = budgets.filter((b) => b.period === currentPeriod);
+  const handleNew = () => {
+    setEditingBudget(null);
+    setShowForm(true);
+  };
 
-  // Totals for current period
-  const totalBudgetAmount = filteredBudgets.reduce((sum, b) => sum + Number(b.amount || 0), 0);
-  const totalBudgetSpent = filteredBudgets.reduce((sum, b) => sum + Number(b.spent || 0), 0);
-  const totalBudgetProgress = totalBudgetAmount > 0 ? (totalBudgetSpent / totalBudgetAmount) * 100 : 0;
-  const totalRemaining = Math.max(totalBudgetAmount - totalBudgetSpent, 0);
-  // Sisa hari di periode berjalan (termasuk hari ini), untuk saran jatah harian
-  const periodEnd = new Date(`${getPeriodRange(currentPeriod).end}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const daysLeft = Math.max(1, Math.round((periodEnd.getTime() - today.getTime()) / 86_400_000));
+  // Tab periode hanya muncul kalau memang ada perisai mingguan/tahunan
+  const usedPeriods = PERIODS.filter((p) => budgets.some((b) => b.period === p));
+  const currentPeriod: Period = usedPeriods.includes(chosenPeriod) ? chosenPeriod : usedPeriods[0] ?? "monthly";
+  const money = (amount: number) => formatCurrency(amount, "IDR", locale);
+  const nameOf = (b: Budget) => b.category?.name || ct("category");
 
-  // Koin mengomentari budget yang paling gawat
-  const ranked = [...filteredBudgets]
-    .map((b) => ({ b, pct: Number(b.amount) > 0 ? (Number(b.spent || 0) / Number(b.amount)) * 100 : 0 }))
-    .sort((x, y) => y.pct - x.pct);
-  const worst = ranked[0];
-  const over = ranked.filter((r) => r.pct > 100);
-  const near = ranked.filter((r) => r.pct <= 100 && r.pct >= (r.b.alert_threshold || 0.8) * 100);
-  const budgetMood: MascotMood = over.length > 0 ? "worried" : near.length > 0 ? "worried" : "happy";
-  const nameOf = (b: Budget) => b.category?.name || "Kategori";
-  const budgetLines =
-    filteredBudgets.length === 0
-      ? ["Belum ada perisai budget. Bikin satu, yuk!", "Mulai dari yang paling sering jajan, misalnya Makan."]
-      : [
-          over.length > 0
-            ? `Perisai ${nameOf(over[0].b)} pecah, lewat ${formatCurrency(Number(over[0].b.spent || 0) - Number(over[0].b.amount), "IDR", locale)}.`
-            : near.length > 0
-              ? `Perisai ${nameOf(near[0].b)} tinggal ${formatCurrency(Math.max(0, Number(near[0].b.amount) - Number(near[0].b.spent || 0)), "IDR", locale)}. Pelan-pelan, ya!`
-              : `Semua perisai masih utuh. Paling banyak terpakai: ${nameOf(worst.b)} (${Math.round(worst.pct)}%).`,
-          `Total sisa ${formatCurrency(totalRemaining, "IDR", locale)}, kira-kira ${formatCurrency(Math.floor(totalRemaining / daysLeft), "IDR", locale)} per hari.`,
-          "Batas tiap perisai bisa diubah lewat tombol titik tiga.",
-        ];
+  const shields = budgets
+    .filter((b) => b.period === currentPeriod)
+    .map((b) => {
+      const amount = Number(b.amount);
+      const left = amount - Number(b.spent || 0);
+      return { budget: b, amount, left, percent: amount > 0 ? (left / amount) * 100 : 0, broken: left < 0 };
+    })
+    // Yang utuh dulu, yang pecah di bawah (tepat di atas tawaran perbaikan)
+    .sort((a, b) => Number(a.broken) - Number(b.broken));
+  const total = shields.reduce((sum, s) => sum + s.amount, 0);
+  const totalLeft = shields.reduce((sum, s) => sum + s.left, 0);
 
-  const periodPills = (
-    <div className="flex gap-2 overflow-x-auto scrollbar-hide">
-      {(["weekly", "monthly", "yearly"] as const).map((period) => (
-        <Button
-          key={period}
-          variant={currentPeriod === period ? "default" : "outline"}
-          onClick={() => setCurrentPeriod(period)}
-          size="sm"
-          aria-pressed={currentPeriod === period}
-          className="rounded-full px-5"
-        >
-          {t(`list.${period}`)}
-        </Button>
-      ))}
-    </div>
-  );
+  // Tawaran Koin untuk perisai pecah yang paling parah dan belum dibiarkan
+  const periodStart = getPeriodRange(currentPeriod).start;
+  const repairKey = (s: (typeof shields)[number]) => `${s.budget.id}:${periodStart}:${s.left}`;
+  const target = shields.filter((s) => s.broken && !ignored.includes(repairKey(s))).sort((a, b) => a.left - b.left)[0];
+  const plan = target ? planRepair(target.budget, shields.map((s) => s.budget)) : null;
+
+  const ignore = () => {
+    if (!target) return;
+    const next = [...ignored, repairKey(target)].slice(-50);
+    setIgnored(next);
+    try {
+      localStorage.setItem(IGNORED_KEY, JSON.stringify(next));
+    } catch {
+      // abaikan storage diblokir
+    }
+  };
 
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader
-        title="Budget"
-        description={t("header.description")}
-        action={
-          <>
-          <div className="hidden lg:block">{periodPills}</div>
-          <Button onClick={() => { setEditingBudget(null); setShowForm(true); }} aria-label={t("addTitle")}>
-            <Plus className="h-5 w-5 sm:mr-1.5" strokeWidth={3} />
-            <span className="hidden sm:inline">Buat Budget</span>
-          </Button>
-          </>
-        }
-      />
+    <div className="flex flex-1 flex-col">
+      <PageHeader title={t("shield.title")} description={t("shield.subtitle")} />
 
-      <MascotBubble mood={budgetMood} lines={budgetLines} size={64} className="lg:max-w-3xl" />
+      {shields.length === 0 ? (
+        <MascotBubble
+          mood="sleepy"
+          lines={[t("shield.emptyTitle") + ".\n" + t("shield.emptyBody")]}
+          className="mt-8 whitespace-pre-line lg:max-w-xl"
+        />
+      ) : (
+        <div className="mt-4 grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+          <section className="flex flex-wrap items-baseline justify-between gap-x-3 bg-card px-3.5 py-3 shadow-frame lg:col-start-2 lg:row-start-1">
+            <PixelLabel tone="green" className="whitespace-nowrap">{t("shield.total")}</PixelLabel>
+            <span className={cn("whitespace-nowrap", total >= 1_000_000 && Math.abs(totalLeft) >= 1_000_000 ? "text-xl" : "text-2xl", totalLeft < 0 && "text-expense")}>
+              {totalLeft < 0 && "−"}
+              {money(Math.abs(totalLeft))} <span className="text-sm text-muted-foreground">/ {money(total)}</span>
+            </span>
+          </section>
 
-      {/* Summary Card */}
-      {filteredBudgets.length > 0 && (
-        <HeroCard
-          color="#ffd23f"
-          label={`Total budget ${t(`list.${currentPeriod}`).toLowerCase()}`}
-          value={formatCurrency(totalBudgetSpent, "IDR", locale)}
-          className="lg:hidden"
-          aside={
-            <Shield
-              ratio={totalBudgetAmount > 0 ? totalRemaining / totalBudgetAmount : 0}
-              broken={totalBudgetProgress > 100}
-              label={`Total sisa budget ${Math.round(totalBudgetAmount > 0 ? (totalRemaining / totalBudgetAmount) * 100 : 0)}%`}
-              color="#ffd23f"
-              className="w-16"
-            />
-          }
-        >
-          <p className="mt-1.5 text-sm font-semibold text-muted-foreground">terpakai dari total {formatCurrency(totalBudgetAmount, "IDR", locale)}</p>
-          <div className="mt-4 flex items-center gap-3">
-            <CartoonBar
-              percent={100 - totalBudgetProgress}
-              color={totalBudgetProgress >= 75 ? "#ff4f6d" : totalBudgetProgress >= 50 ? "#ffd23f" : "#5ce07a"}
-            />
-            <span className="shrink-0 font-display text-xl leading-none">{Math.max(0, Math.round(100 - totalBudgetProgress))}% sisa</span>
+          <div className="mt-5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:mt-0">
+            {usedPeriods.length > 1 && (
+              <PillTabs
+                className="mb-5"
+                label={t("list.period")}
+                value={currentPeriod}
+                onChange={setChosenPeriod}
+                options={usedPeriods.map((p) => ({ value: p, label: t(`list.${p}`) }))}
+              />
+            )}
+            <ul className="flex flex-col gap-3.5" aria-label={t("shield.title")}>
+              {shields.map((s) => (
+                <li key={s.budget.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(s.budget)}
+                    title={ct("edit")}
+                    className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                  >
+                    <HpRow
+                      name={nameOf(s.budget)}
+                      value={s.broken ? t("shield.broken", { amount: money(-s.left) }) : `${money(s.left)} HP`}
+                      percent={s.percent}
+                      tone={s.broken ? "broken" : s.percent > 25 ? "green" : "yellow"}
+                      barLabel={
+                        s.broken
+                          ? t("shield.brokenLabel", { name: nameOf(s.budget) })
+                          : t("shield.left", { name: nameOf(s.budget), percent: Math.round(s.percent) })
+                      }
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
-        </HeroCard>
-      )}
 
-      {/* Desktop stats */}
-      {filteredBudgets.length > 0 && (
-        <div className="hidden gap-5 lg:grid lg:grid-cols-3">
-          <StatCard
-            color="#ffd23f"
-            label="Total budget"
-            value={formatCurrency(totalBudgetAmount, "IDR", locale)}
-            note={`${filteredBudgets.length} kategori dianggarkan`}
-            icon={<Target />}
-          />
-          <StatCard
-            label="Terpakai"
-            value={formatCurrency(totalBudgetSpent, "IDR", locale)}
-            note={`${Math.round(totalBudgetProgress)}% dari total`}
-            icon={<BarChart3 />}
-            valueClassName={totalBudgetProgress > 100 ? "text-expense" : undefined}
-          />
-          <StatCard
-            color="#7ef0c8"
-            label="Sisa"
-            value={formatCurrency(totalRemaining, "IDR", locale)}
-            note={`± ${formatCurrency(Math.floor(totalRemaining / daysLeft), "IDR", locale)} per hari`}
-            icon={<Wallet />}
-          />
+          {target && (
+            <section className="mt-6 lg:col-start-2 lg:row-start-2" aria-live="polite">
+              <DialogBox className="text-[21px] leading-[1.05]">
+                {plan
+                  ? t("shield.offer", {
+                      amount: money(-target.left),
+                      donor: plan.donors.map(nameOf).join(` ${t("shield.and")} `),
+                      name: nameOf(target.budget),
+                    })
+                  : t("shield.noDonor", { name: nameOf(target.budget) })}
+              </DialogBox>
+              <div className="mt-4 flex gap-2.5">
+                {plan ? (
+                  <Button
+                    className="flex-1"
+                    disabled={repairMutation.isPending}
+                    onClick={() => repairMutation.mutate({ rows: plan.rows, name: nameOf(target.budget) })}
+                  >
+                    {t("shield.repair")}
+                  </Button>
+                ) : (
+                  <Button className="flex-1" onClick={() => handleEdit(target.budget)}>
+                    {t("shield.raise")}
+                  </Button>
+                )}
+                <Button variant="secondary" className="flex-1" onClick={ignore}>
+                  {t("shield.ignore")}
+                </Button>
+              </div>
+            </section>
+          )}
         </div>
       )}
 
-      {/* Tabs (mobile) */}
-      <div className="pb-2 lg:hidden">{periodPills}</div>
-
-      {/* List */}
-      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0 xl:grid-cols-3">
-        {filteredBudgets.length === 0 ? (
-          <div className="bg-card rounded-cartoon border-3 border-line p-8 shadow-cartoon lg:col-span-full">
-            <EmptyState
-              icon={<Target className="h-12 w-12" />}
-              titleKey="budgets.empty.title"
-              descriptionKey="budgets.empty.description"
-              actionKey="budgets.empty.action"
-              onAction={() => setShowForm(true)}
-            />
-          </div>
-        ) : (
-          filteredBudgets.map((budget) => (
-            <BudgetCard
-              key={budget.id}
-              budget={budget}
-              locale={locale}
-              onEdit={handleEdit}
-              onDelete={(id) => deleteMutation.mutate(id)}
-            />
-          ))
-        )}
+      <div className="mt-auto pt-8">
+        <Button variant="yellow" size="lg" className="w-full lg:w-auto" onClick={handleNew}>
+          {t("shield.new")}
+        </Button>
       </div>
 
-      {/* Form Modal */}
       <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+        <DialogContent>
           <DialogHeader>
-              <DialogTitle className="text-xl font-bold">
-                {editingBudget ? t("editTitle") : t("addTitle")}
-              </DialogTitle>
+            <DialogTitle>{editingBudget ? t("editTitle") : t("addTitle")}</DialogTitle>
+            {editingBudget && (
+              <DialogDescription>
+                {t("shield.spent", {
+                  spent: money(Number(editingBudget.spent || 0)),
+                  amount: money(Number(editingBudget.amount)),
+                  percent: Math.round((Number(editingBudget.spent || 0) / Math.max(1, Number(editingBudget.amount))) * 100),
+                })}
+              </DialogDescription>
+            )}
           </DialogHeader>
-          <div className="py-4">
-            <BudgetForm
-              initialData={editingBudget}
-              categories={categories}
-              defaultPeriod={currentPeriod}
-              isEditing={!!editingBudget}
-              onSubmit={(data) => saveMutation.mutate(data)}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" className="rounded-full" onClick={() => setShowForm(false)}>
-              {ct("cancel")}
-            </Button>
-            <Button 
-              type="submit" 
-              form="budget-form" 
-              className="rounded-full font-bold"
-              disabled={saveMutation.isPending}
-            >
+          <BudgetForm
+            key={editingBudget?.id ?? "new"}
+            initialData={editingBudget}
+            categories={categories}
+            defaultPeriod={currentPeriod}
+            onSubmit={(data) => saveMutation.mutate(data)}
+          />
+          <div className="flex gap-2.5 pb-1">
+            {editingBudget && (
+              <Button variant="destructive" className="flex-1" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate(editingBudget.id)}>
+                {ct("delete")}
+              </Button>
+            )}
+            <Button type="submit" form="budget-form" className="flex-1" disabled={saveMutation.isPending}>
               {saveMutation.isPending ? ct("saving") : ct("save")}
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
-function BudgetCard({
-  budget,
-  locale,
-  onEdit,
-  onDelete,
-}: {
-  budget: Budget;
-  locale: "id" | "en";
-  onEdit: (budget: Budget) => void;
-  onDelete: (id: string) => void;
-}) {
-  const t = useTranslations("budgets");
-  const ct = useTranslations("common");
-
-  // Note: progress calculation
-  const spent = budget.spent || 0;
-  const progress = budget.amount > 0 ? (spent / budget.amount) * 100 : 0;
-  const isOverBudget = progress > 100;
-  const isNearLimit = progress >= ((budget.alert_threshold || 0.8) * 100) && !isOverBudget;
-  const remaining = budget.amount - spent;
-
-  const status = isOverBudget
-    ? { label: "Lewat batas", color: "#ff4f6d" }
-    : isNearLimit
-      ? { label: "Hampir habis", color: "#ff9f43" }
-      : { label: "Aman", color: "#7ef0c8" };
-
-  return (
-    <div className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-      <div className="flex items-center gap-3">
-        <CategorySticker category={budget.category} size="lg" tilt={-3} />
-        <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-1.5 truncate font-display text-lg font-semibold">
-            {budget.category?.name || "Kategori"}
-          </h3>
-          <p className="text-xs font-bold text-muted-foreground">
-            {t(`list.${budget.period}`)} · peringatan {Math.round((budget.alert_threshold || 0.8) * 100)}%
-          </p>
-        </div>
-        <span
-          className="flex items-center gap-1 rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-black text-ink"
-          style={{ background: status.color }}
-        >
-          {(isOverBudget || isNearLimit) && <AlertTriangle className="h-3 w-3" strokeWidth={3} />}
-          {status.label}
-        </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-line bg-background" aria-label={ct("actions")}>
-              <MoreVertical className="h-4 w-4" strokeWidth={3} />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onEdit(budget)} className="cursor-pointer">
-              <Edit className="mr-2 h-4 w-4" />
-              {ct("edit")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => onDelete(budget.id)}
-              className="cursor-pointer text-destructive focus:text-destructive"
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {ct("delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <div className="flex items-end gap-4">
-        <Shield
-          ratio={budget.amount > 0 ? Math.max(remaining, 0) / budget.amount : 0}
-          broken={isOverBudget}
-          color={isNearLimit ? "#ff9f43" : budget.category?.color || "#5ad1ff"}
-          label={isOverBudget ? `Perisai ${budget.category?.name || "Kategori"} pecah` : `Perisai ${budget.category?.name || "Kategori"}, sisa ${Math.max(0, Math.round(100 - progress))}%`}
-          className="w-14"
-        />
-        <div className="min-w-0 flex-1 pb-0.5">
-          <p className={cn("font-pixel text-[9px] uppercase", isOverBudget ? "text-expense" : "text-muted-foreground")}>
-            {isOverBudget ? "Perisai pecah!" : "Sisa perisai"}
-          </p>
-          <p className={cn("mt-1 font-display text-[28px] leading-none", isOverBudget && "text-expense")}>
-            {isOverBudget ? "−" : ""}
-            {formatCurrency(Math.abs(remaining), "IDR", locale)}
-          </p>
-          <CartoonBar percent={100 - progress} color={isOverBudget ? "#ff4f6d" : isNearLimit ? "#ff9f43" : budget.category?.color || "#5ad1ff"} className="mt-2 h-3.5" />
-          <p className="mt-1.5 text-[13px] font-semibold text-muted-foreground">
-            terpakai {formatCurrency(spent, "IDR", locale)} dari {formatCurrency(budget.amount, "IDR", locale)} ({Math.round(progress)}%)
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function BudgetForm({
   onSubmit,
-  isEditing,
   initialData,
   categories,
   defaultPeriod,
 }: {
   onSubmit: (data: BudgetFormData) => void;
-  isEditing: boolean;
   initialData: Budget | null;
   categories: Category[];
   defaultPeriod: "weekly" | "monthly" | "yearly";
 }) {
   const t = useTranslations("budgets");
-  const ct = useTranslations("common");
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -440,65 +374,62 @@ function BudgetForm({
   return (
     <form id="budget-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.categoryLabel")}</Label>
+        <Label>{t("form.categoryLabel")}</Label>
         <Select
           value={watch("category_id")}
           onValueChange={(value) => setValue("category_id", value)}
         >
-          <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
+          <SelectTrigger className="mt-1.5">
             <SelectValue placeholder={t("form.categoryLabel")} />
           </SelectTrigger>
-          <SelectContent className="rounded-2xl border-line">
+          <SelectContent>
             {categories.map((cat) => (
-              <SelectItem key={cat.id} value={cat.id} className="rounded-xl">
-                <span className="flex items-center">
-                  {cat.icon && <DynamicIcon name={cat.icon} className="mr-2 h-4 w-4" style={{ color: cat.color || undefined }} />}
-                  {cat.name}
-                </span>
+              <SelectItem key={cat.id} value={cat.id}>
+                {cat.name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        {errors.category_id && <p className="mt-1 text-xs text-destructive">{errors.category_id.message}</p>}
+        {errors.category_id && <p className="mt-1 text-xs normal-case text-destructive">{errors.category_id.message}</p>}
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.amountLabel")}</Label>
+        <Label>{t("form.amountLabel")}</Label>
         <Input
           {...register("amount", { valueAsNumber: true })}
           type="number"
           placeholder="0"
-          className="mt-1.5 h-12 text-lg font-bold rounded-xl border-line bg-secondary"
+          className="mt-1.5"
           min="1"
         />
-        {errors.amount && <p className="mt-1 text-xs text-destructive">{errors.amount.message}</p>}
+        {errors.amount && <p className="mt-1 text-xs normal-case text-destructive">{errors.amount.message}</p>}
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.periodLabel")}</Label>
+        <Label>{t("form.periodLabel")}</Label>
         <Select
           value={watch("period")}
           onValueChange={(value) => setValue("period", value as "weekly" | "monthly" | "yearly")}
         >
-          <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
+          <SelectTrigger className="mt-1.5">
             <SelectValue placeholder={t("form.periodLabel")} />
           </SelectTrigger>
-          <SelectContent className="rounded-2xl border-line">
-            <SelectItem value="weekly" className="rounded-xl">{t("list.weekly")}</SelectItem>
-            <SelectItem value="monthly" className="rounded-xl">{t("list.monthly")}</SelectItem>
-            <SelectItem value="yearly" className="rounded-xl">{t("list.yearly")}</SelectItem>
+          <SelectContent>
+            <SelectItem value="weekly">{t("list.weekly")}</SelectItem>
+            <SelectItem value="monthly">{t("list.monthly")}</SelectItem>
+            <SelectItem value="yearly">{t("list.yearly")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.startDateLabel")}</Label>
+        <Label>{t("form.startDateLabel")}</Label>
         <Input
           {...register("start_date")}
           type="date"
-          className="mt-1.5 h-12 rounded-xl border-line bg-secondary"
+          className="mt-1.5"
         />
-        {errors.start_date && <p className="mt-1 text-xs text-destructive">{errors.start_date.message}</p>}
+        {errors.start_date && <p className="mt-1 text-xs normal-case text-destructive">{errors.start_date.message}</p>}
       </div>
     </form>
   );

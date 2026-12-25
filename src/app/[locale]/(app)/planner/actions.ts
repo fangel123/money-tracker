@@ -116,7 +116,7 @@ export async function realizePlannerItem(
   const isTransfer = !!toAccountId;
 
   if (isTransfer && toAccountId === accountId) {
-    throw new Error("Akun asal dan tujuan transfer tidak boleh sama");
+    throw new Error("Dompet asal dan tujuan transfer tidak boleh sama");
   }
 
   // 1. Insert into transactions (ambil id-nya supaya item planner bisa "mengingat" transaksi ini)

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * Peta piksel → <rect>. Tiap baris string, tiap karakter satu piksel; "." = kosong.
@@ -23,7 +24,7 @@ export function pixelRects(rows: string[], palette: Record<string, string>, keyP
   return rects;
 }
 
-/** Sel-sel bertanda `mark` sebagai rect tanpa warna (untuk clipPath, atau diwarnai lewat class induk). */
+/** Sel-sel bertanda `mark` sebagai rect tanpa warna (diwarnai lewat class induk). */
 export function pixelMask(rows: string[], mark: string, keyPrefix = "m"): ReactNode[] {
   return pixelRects(rows, { [mark]: "inherit" }, keyPrefix);
 }
@@ -43,15 +44,40 @@ export const PX = {
   broken: "#5a2340",
 } as const;
 
-/** Koin kecil 8×8 (efek terbang/hujan koin, ikon saldo). */
-export function PixelCoin({ className, title }: { className?: string; title?: string }) {
+/** Koin kecil bersegi delapan (ikon saldo di HUD). */
+export function PixelCoin({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 8 8" shapeRendering="crispEdges" className={className} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
-      {title && <title>{title}</title>}
-      {pixelRects(
-        ["..oooo..", ".oYYYYo.", "oYHYYYDo", "oYHYYYDo", "oYYYYYDo", "oYYYYDDo", ".oDDDDo.", "..oooo.."],
-        { o: PX.ink, Y: PX.coin, H: PX.shine, D: PX.shade }
-      )}
+    <svg viewBox="0 0 14 14" shapeRendering="crispEdges" className={className} aria-hidden="true">
+      <path d="M3 0h8v2h2v10h-2v2H3v-2H1V2h2z" fill={PX.ink} />
+      <path d="M3 2h8v2h1v6h-1v2H3v-2H2V4h1z" fill={PX.coin} />
+      <path d="M4 3h2v2H4z" fill={PX.shine} />
+    </svg>
+  );
+}
+
+const GLYPHS = {
+  down: ["#####", ".###.", "..#.."],
+  left: ["..#", ".##", "###", ".##", "..#"],
+  right: ["#..", "##.", "###", "##.", "#.."],
+  check: ["......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."],
+  close: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+  dots: ["##.##.##", "##.##.##"],
+  star: ["...#...", "...#...", "#######", ".#####.", "..###..", ".##.##.", ".#...#."],
+} as const;
+
+export type PixelGlyph = keyof typeof GLYPHS;
+
+/** Tanda kecil piksel (panah, centang, silang, titik tiga, bintang) yang ikut warna teks. Lebar lewat className. */
+export function PixelIcon({ name, className }: { name: PixelGlyph; className?: string }) {
+  const rows = [...GLYPHS[name]];
+  return (
+    <svg
+      viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      className={cn("w-2.5 shrink-0 fill-current", className)}
+    >
+      {pixelMask(rows, "#", name)}
     </svg>
   );
 }

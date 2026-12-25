@@ -46,7 +46,7 @@ export default async function RecurringPage({ params }: { params: Promise<{ loca
       date: String(r.date).slice(0, 10),
       lastDate: lastDates[r.id] && lastDates[r.id] > String(r.date).slice(0, 10) ? lastDates[r.id] : String(r.date).slice(0, 10),
       category: (categories || []).find((c) => c.id === r.category_id) ?? null,
-      accountName: (accounts || []).find((a) => a.id === r.account_id)?.name ?? "Akun",
+      accountName: (accounts || []).find((a) => a.id === r.account_id)?.name ?? "Dompet",
       toAccountName: (accounts || []).find((a) => a.id === r.to_account_id)?.name ?? null,
     })) as RecurringItem[];
 

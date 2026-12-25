@@ -41,7 +41,7 @@
     "balance": "Saldo",
     "amount": "Jumlah",
     "category": "Kategori",
-    "account": "Akun",
+    "account": "Dompet",
     "date": "Tanggal",
     "note": "Catatan",
     "type": "Tipe",
@@ -50,7 +50,7 @@
     "addExpense": "Tambah Pengeluaran",
     "addIncome": "Tambah Pemasukan",
     "budgets": "Budget",
-    "accounts": "Akun",
+    "accounts": "Dompet",
     "categories": "Kategori",
     "transactions": "Transaksi",
     "percent": "Persentase",
@@ -167,7 +167,7 @@
       "income": "Pemasukan",
       "expense": "Pengeluaran",
       "allCategories": "Semua Kategori",
-      "allAccounts": "Semua Akun",
+      "allAccounts": "Semua Dompet",
       "dateRange": "Rentang Tanggal",
       "dateFrom": "Dari",
       "dateTo": "Sampai",
@@ -183,10 +183,10 @@
       "amountPlaceholder": "0",
       "categoryLabel": "Kategori",
       "categoryPlaceholder": "Pilih kategori",
-      "accountLabel": "Dari Akun",
-      "accountPlaceholder": "Pilih akun",
-      "toAccountLabel": "Ke Akun",
-      "toAccountPlaceholder": "Pilih akun tujuan",
+      "accountLabel": "Dari Dompet",
+      "accountPlaceholder": "Pilih dompet",
+      "toAccountLabel": "Ke Dompet",
+      "toAccountPlaceholder": "Pilih dompet tujuan",
       "dateLabel": "Tanggal",
       "noteLabel": "Catatan (opsional)",
       "notePlaceholder": "Tambahkan catatan...",
@@ -233,8 +233,8 @@
       "typeExpense": "Pengeluaran",
       "categoryLabel": "Kategori",
       "categoryAll": "Semua Kategori",
-      "accountLabel": "Akun",
-      "accountAll": "Semua Akun",
+      "accountLabel": "Dompet",
+      "accountAll": "Semua Dompet",
       "sortLabel": "Urutkan",
       "sortDateDesc": "Terbaru",
       "sortDateAsc": "Terlama",
@@ -335,12 +335,32 @@
     },
     "header": {
       "description": "Kelola batas pengeluaran Anda"
+    },
+    "shield": {
+      "title": "Perisai budget",
+      "subtitle": "Tiap jajan = perisai kena damage.",
+      "total": "Total perisai",
+      "broken": "Perisai pecah! −{amount}",
+      "brokenLabel": "{name} jebol",
+      "left": "{name} sisa {percent} persen",
+      "offer": "Koin: pakai {amount} HP dari {donor} untuk memperbaiki perisai {name}?",
+      "noDonor": "Koin: perisai {name} pecah, tapi tidak ada perisai lain yang cukup untuk menambalnya. Naikkan batasnya?",
+      "repair": "Perbaiki",
+      "ignore": "Biarkan",
+      "raise": "Ubah batas",
+      "new": "+ Perisai baru",
+      "repaired": "Perisai {name} utuh lagi!",
+      "repairError": "Gagal memperbaiki perisai",
+      "and": "dan",
+      "spent": "Terpakai {spent} dari {amount} ({percent}%)",
+      "emptyTitle": "Belum ada perisai",
+      "emptyBody": "Pasang batas untuk kategori yang paling sering jajan, misalnya Makan."
     }
   },
   "accounts": {
-    "title": "Akun",
-    "addTitle": "Tambah Akun",
-    "editTitle": "Edit Akun",
+    "title": "Dompet",
+    "addTitle": "Tambah Dompet",
+    "editTitle": "Edit Dompet",
     "types": {
       "cash": "Tunai",
       "bank": "Bank",
@@ -350,24 +370,24 @@
       "other": "Lainnya"
     },
     "form": {
-      "nameLabel": "Nama Akun",
+      "nameLabel": "Nama Dompet",
       "namePlaceholder": "Contoh: BCA, GoPay, Tunai",
-      "typeLabel": "Tipe Akun",
+      "typeLabel": "Tipe Dompet",
       "currencyLabel": "Mata Uang",
       "balanceLabel": "Saldo Awal",
       "iconLabel": "Ikon",
       "colorLabel": "Warna",
-      "submit": "Simpan Akun",
+      "submit": "Simpan Dompet",
       "saving": "Menyimpan...",
-      "error": "Gagal menyimpan akun"
+      "error": "Gagal menyimpan dompet"
     },
     "status": {
       "active": "Aktif"
     },
     "empty": {
-      "title": "Belum ada akun",
-      "description": "Tambah akun untuk mulai mencatat transaksi",
-      "action": "Tambah Akun"
+      "title": "Belum ada dompet",
+      "description": "Tambah dompet untuk mulai mencatat transaksi",
+      "action": "Tambah Dompet"
     },
     "balance": "Saldo",
     "totalBalance": "Total Saldo",
@@ -421,8 +441,8 @@
     "data": {
       "title": "Data",
       "exportTitle": "Ekspor Data",
-      "exportDescription": "Unduh semua data transaksi, kategori, budget, dan akun",
-      "exportNote": "Ekspor semua transaksi, kategori, budget, dan akun ke file CSV.",
+      "exportDescription": "Unduh semua data transaksi, kategori, budget, dan dompet",
+      "exportNote": "Ekspor semua transaksi, kategori, budget, dan dompet ke file CSV.",
       "exportButton": "Ekspor (CSV)",
       "exportSuccess": "Data berhasil diekspor",
       "exportError": "Gagal mengekspor data",
@@ -457,14 +477,93 @@
   },
   "goals": {
     "empty": {
-      "title": "Belum ada target tabungan",
-      "description": "Tekan tombol + di atas untuk mulai menabung."
+      "title": "Belum ada misi tabungan",
+      "description": "Bikin target pertamamu: dana darurat, liburan, atau HP baru.",
+      "action": "+ Misi baru"
     }
   },
   "debts": {
     "empty": {
       "title": "Belum ada utang atau piutang",
-      "description": "Catat pinjaman supaya nggak lupa siapa berutang ke siapa."
+      "description": "Catat pinjaman supaya nggak lupa siapa berutang ke siapa.",
+      "action": "+ Catat utang"
+    }
+  },
+  "nav": {
+    "main": "Navigasi utama",
+    "base": "Base",
+    "wallet": "Dompet",
+    "log": "Log",
+    "quest": "Quest",
+    "menu": "Menu",
+    "new": "Catat transaksi",
+    "budgets": "Perisai budget",
+    "goals": "Misi tabungan",
+    "debts": "Utang",
+    "recurring": "Rutin",
+    "categories": "Kategori",
+    "planner": "Rencana",
+    "statistics": "Statistik",
+    "scanner": "Scan struk",
+    "advisor": "Tanya Koin",
+    "settings": "Pengaturan",
+    "reminders": "Pengingat"
+  },
+  "menu": {
+    "title": "Menu",
+    "description": "Semua fitur Koin ada di sini.",
+    "features": "Fitur",
+    "system": "Sistem",
+    "noReminders": "Semua aman. Belum ada yang perlu diingatkan.",
+    "reminderSettings": "Atur pengingat",
+    "enableNotifications": "Aktifkan notifikasi",
+    "logout": "Keluar",
+    "themeLight": "Siang",
+    "themeDark": "Malam",
+    "themeSystem": "Otomatis",
+    "hint": {
+      "budgets": "Batas per kategori",
+      "goals": "Target & celengan",
+      "debts": "Utang & piutang",
+      "recurring": "Jadwal otomatis",
+      "categories": "Ikon & warna",
+      "planner": "Rencana bulanan",
+      "statistics": "Kalender, 50/30/20",
+      "scanner": "Foto jadi catatan",
+      "advisor": "Obrolan AI",
+      "settings": "Profil, gajian, data"
+    }
+  },
+  "quest": {
+    "title": "Quest",
+    "description": "Catat terus, level naik terus.",
+    "level": "Level {level}",
+    "toNext": "{xp} XP lagi ke LV {level}",
+    "daily": "Quest harian",
+    "weekly": "Catat 7 hari berturut-turut",
+    "streakNone": "Mulai streak dengan satu catatan hari ini.",
+    "streakGoing": "Streak {days} hari. Jangan putus!",
+    "streakDone": "Streak {days} hari. Quest selesai!",
+    "today": "Hari ini",
+    "recordOne": "Catat 1 transaksi",
+    "keepHp": "Jaga jatah hari ini tidak jebol",
+    "keepShields": "Semua perisai budget utuh",
+    "done": "Selesai",
+    "todo": "Belum",
+    "goals": "Misi tabungan",
+    "goalsEmpty": "Belum ada misi. Bikin target tabungan pertamamu!",
+    "goalNew": "Misi baru",
+    "goalLeft": "kurang {amount}",
+    "goalDone": "Tercapai!",
+    "howTitle": "Cara dapat XP",
+    "howRecord": "Setiap catatan",
+    "howStreak": "Setiap 7 hari berturut-turut"
+  },
+  "planner": {
+    "empty": {
+      "title": "Belum ada rencana",
+      "description": "Buat rencana bulan pertamamu: pemasukan, tagihan wajib, tabungan, lalu sisanya.",
+      "action": "+ Bulan baru"
     }
   }
 }

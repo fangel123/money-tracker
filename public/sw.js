@@ -4,7 +4,7 @@
  *   pribadi tertinggal di cache dan angka selalu terbaru.
  * - Kalau offline saat membuka halaman → tampilkan /offline.html.
  */
-const VERSION = "koin-v3";
+const VERSION = "koin-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ["/offline.html", "/icon.svg?v=quest", "/icon-192.png?v=quest", "/icon-512.png?v=quest"];
 

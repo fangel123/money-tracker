@@ -1,81 +1,71 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
-import { Plus, X } from "lucide-react";
-import { useUIStore } from "@/store";
 import { Mascot } from "@/components/common/Mascot";
-import { NAV_ITEMS, isNavActive } from "@/components/layout/nav-items";
+import { Button } from "@/components/ui/button";
+import { ReminderBadge } from "@/components/layout/ReminderBadge";
+import { LocaleTabs, ThemeTabs, useSignOut } from "@/components/layout/SystemControls";
+import { MENU_NAV, PRIMARY_NAV, isNavActive, type NavItem } from "@/components/layout/nav-items";
+import { cn } from "@/lib/utils";
 
+/** Navigasi desktop: kolom tinta dengan menu teks, sama gayanya dengan bilah bawah di HP. */
 export function Sidebar() {
+  const t = useTranslations();
   const pathname = usePathname();
-  const { sidebarOpen, setSidebarOpen } = useUIStore();
+  const signOut = useSignOut();
+
+  const link = (item: NavItem) => {
+    const active = isNavActive(pathname, item.href);
+    return (
+      <Link
+        key={item.key}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex h-10 shrink-0 items-center px-3 font-pixel text-[9px] leading-none short:h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cartoon-yellow",
+          active ? "bg-[#2a2d5c] text-cartoon-yellow" : "text-[#b9b5e0] hover:text-cream"
+        )}
+      >
+        {t(`nav.${item.key}`)}
+      </Link>
+    );
+  };
 
   return (
-    <>
-      {/* Mobile overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-ink/60 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+    // Selalu bertema malam, seperti bilah bawah di HP
+    <aside className="dark hidden w-[236px] shrink-0 flex-col gap-4 bg-ink px-4 py-6 text-cream lg:flex short:gap-3 short:py-4">
+      <Link href="/dashboard" className="flex items-center gap-3 px-2">
+        <Mascot size={36} motion="blink" />
+        <span className="font-pixel text-[14px] leading-none text-cartoon-yellow">Koin</span>
+      </Link>
 
-      <aside
-        className={cn(
-          "fixed left-3 top-3 bottom-3 z-50 flex w-[248px] flex-col gap-4 rounded-none border-3 border-line bg-card px-3.5 py-5 shadow-cartoon-lg transition-transform duration-200",
-          "lg:static lg:inset-auto lg:z-auto lg:h-full lg:flex-shrink-0 lg:translate-x-0 lg:shadow-cartoon",
-          sidebarOpen ? "translate-x-0" : "-translate-x-[120%] lg:translate-x-0"
-        )}
-        aria-label="Navigasi utama"
-      >
-        <div className="flex items-center justify-between px-1.5">
-          <Link href="/dashboard" className="flex items-center gap-2.5" onClick={() => setSidebarOpen(false)}>
-            <Mascot size={32} motion="blink" />
-            <span className="font-display text-[28px] font-bold leading-none">Koin</span>
-          </Link>
+      <Button asChild size="default" className="shrink-0">
+        <Link href="/transactions/new">+ {t("nav.new")}</Link>
+      </Button>
+
+      <nav className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 scrollbar-hide" aria-label={t("nav.main")}>
+        {PRIMARY_NAV.map(link)}
+        <span aria-hidden="true" className="my-2 h-1 shrink-0 bg-[#2a2d5c]" />
+        {MENU_NAV.map(link)}
+      </nav>
+
+      <div className="space-y-2">
+        <Link href="/menu" className="flex h-8 items-center gap-2 px-3 font-pixel text-[9px] leading-none text-[#b9b5e0] hover:text-cream">
+          {t("nav.reminders")} <ReminderBadge />
+        </Link>
+        <ThemeTabs short />
+        <div className="flex gap-2 [&>*]:flex-1">
+          <LocaleTabs short />
           <button
-            onClick={() => setSidebarOpen(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border-2.5 border-line bg-background lg:hidden"
-            aria-label="Tutup menu"
+            type="button"
+            onClick={signOut}
+            className="h-10 bg-segment px-2 font-pixel text-[9px] leading-none text-cartoon-pink hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" strokeWidth={3} />
+            {t("menu.logout")}
           </button>
         </div>
-
-        <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 py-1 scrollbar-hide short:gap-0.5 short:py-2.5 short:[mask-image:linear-gradient(to_bottom,transparent,black_10px,black_calc(100%-10px),transparent)]" aria-label="Menu navigasi">
-          {NAV_ITEMS.map((item) => {
-            const isActive = isNavActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={cn(
-                  "flex h-[42px] shrink-0 items-center gap-3 short:h-9 rounded-none border-2.5 px-3 text-sm font-black transition-colors",
-                  isActive
-                    ? "border-ink bg-primary text-ink"
-                    : "border-transparent text-foreground hover:bg-accent"
-                )}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <item.icon className="h-5 w-5 flex-shrink-0" strokeWidth={2.5} aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <Link
-          href="/transactions/new"
-          onClick={() => setSidebarOpen(false)}
-          className="flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-none border-3 border-ink bg-cartoon-pink font-display text-lg font-bold text-ink shadow-cartoon transition-all hover:-translate-y-px active:translate-x-1 active:translate-y-1 active:shadow-none"
-        >
-          <Plus className="h-5 w-5" strokeWidth={3.5} />
-          Catat Transaksi
-        </Link>
-      </aside>
-    </>
+      </div>
+    </aside>
   );
 }

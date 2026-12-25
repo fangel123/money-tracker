@@ -4,17 +4,17 @@ import { useRefreshData } from "@/hooks/use-refresh-data";
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Camera, Upload, Check, AlertCircle, Sparkles, RotateCcw } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { cn, formatCurrency } from "@/lib/utils";
-import { PageHeader } from "@/components/common/PageHeader";
-import { Mascot } from "@/components/common/Mascot";
+import { formatCurrency } from "@/lib/utils";
+import { FormField, FormMessage } from "@/components/common/FormField";
 import { LiveMascot } from "@/components/common/LiveMascot";
-import { Sticker } from "@/components/common/Sticker";
-import { CategorySticker } from "@/components/common/CategorySticker";
+import { LogRow } from "@/components/common/LogRow";
+import { Mascot } from "@/components/common/Mascot";
+import { DialogBox } from "@/components/common/MascotBubble";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Panel, PixelLabel } from "@/components/common/Panel";
 import type { Account, Category } from "@/types/domain";
 import { SCAN_PREFIX, type RecentScan } from "@/lib/scan";
 
@@ -103,7 +103,7 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
     if (!form) return;
     const amount = Number(form.amount);
     if (!amount || amount <= 0) return setError("Total harus lebih dari 0");
-    if (!form.accountId) return setError("Pilih akun dulu");
+    if (!form.accountId) return setError("Pilih dompet dulu");
 
     setIsSaving(true);
     setError(null);
@@ -131,103 +131,59 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
   const update = (patch: Partial<ScanForm>) => setForm((f) => (f ? { ...f, ...patch } : f));
 
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader title="Scanner Struk" description="Foto struk jadi transaksi" />
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="Scan struk" description="Foto struk jadi catatan." />
 
       <input type="file" accept="image/*" ref={fileInputRef} className="hidden" onChange={handleFileChange} />
       <input type="file" accept="image/*" capture="environment" ref={cameraInputRef} className="hidden" onChange={handleFileChange} />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        {/* Drop zone / preview */}
+      <div className="mt-5 grid gap-x-10 gap-y-7 lg:grid-cols-2 lg:items-start">
         {!image ? (
-          <div className="relative flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-none border-3 border-dashed border-line bg-card px-6 py-10 text-center lg:min-h-[600px]">
-            {[
-              "left-4 top-4 border-l-[6px] border-t-[6px] rounded-tl-2xl",
-              "right-4 top-4 border-r-[6px] border-t-[6px] rounded-tr-2xl",
-              "bottom-4 left-4 border-b-[6px] border-l-[6px] rounded-bl-2xl",
-              "bottom-4 right-4 border-b-[6px] border-r-[6px] rounded-br-2xl",
-            ].map((pos) => (
-              <span key={pos} className={`absolute h-11 w-11 border-cartoon-lime ${pos}`} aria-hidden="true" />
-            ))}
-            <LiveMascot size={128} />
-            <div>
-              <h3 className="font-display text-2xl font-bold lg:text-[28px]">Foto struk belanjamu</h3>
-              <p className="mx-auto mt-1.5 max-w-sm text-sm font-bold text-muted-foreground lg:text-[15px]">
-                JPG atau PNG · Koin akan baca toko, tanggal, total, dan kategorinya
-              </p>
+          <Panel hero tone="sky" label="Slot struk" right="JPG / PNG">
+            <div className="flex flex-col items-center gap-5 px-2 py-8 text-center">
+              <LiveMascot size={98} />
+              <p className="max-w-xs normal-case text-muted-foreground">Koin membaca toko, tanggal, total, dan kategorinya. Kamu cek dulu sebelum disimpan.</p>
+              <div className="flex w-full gap-2.5">
+                <Button onClick={() => cameraInputRef.current?.click()} className="flex-1">
+                  Kamera
+                </Button>
+                <Button onClick={() => fileInputRef.current?.click()} variant="secondary" className="flex-1">
+                  Pilih file
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button onClick={() => fileInputRef.current?.click()} size="lg">
-                <Upload className="mr-2 h-5 w-5" strokeWidth={2.5} /> Pilih File
-              </Button>
-              <Button onClick={() => cameraInputRef.current?.click()} size="lg" variant="outline">
-                <Camera className="mr-2 h-5 w-5" strokeWidth={2.5} /> Pakai Kamera
-              </Button>
-            </div>
-          </div>
+          </Panel>
         ) : (
-          <div className="relative flex aspect-[3/4] max-h-[640px] w-full items-center justify-center overflow-hidden rounded-cartoon border-3 border-line bg-ink shadow-cartoon">
+          <div className="relative flex aspect-[3/4] max-h-[560px] w-full items-center justify-center bg-ink shadow-hud">
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL preview */}
             <img src={image} alt="Struk" className="max-h-full max-w-full object-contain" />
             {isLoading && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/70 text-cream backdrop-blur-sm">
-                <Mascot size={80} motion="blink" className="mb-3 motion-safe:animate-bounce" />
-                <p className="font-display text-lg font-semibold">Koin sedang membaca struk...</p>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-ink/80 px-6 text-cream">
+                <Mascot size={70} motion="blink" className="motion-safe:animate-koin-hop" />
+                <DialogBox>Sebentar, Koin lagi baca strukmu…</DialogBox>
               </div>
             )}
           </div>
         )}
 
-        <div className="flex flex-col gap-5">
-        {/* Result */}
-        <section className="flex flex-col gap-4 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-          <div className="flex items-center gap-2.5">
-            <Sticker color="#b49cff" tilt={-4}>
-              <Sparkles />
-            </Sticker>
-            <h2 className="font-display text-xl font-semibold">Hasil bacaan AI</h2>
-          </div>
+        <div className="flex min-w-0 flex-col gap-7">
+          {error && <FormMessage tone="error">{error}</FormMessage>}
 
-          {error && (
-            <div className="flex items-start gap-3 rounded-2xl border-2.5 border-destructive bg-destructive/10 p-3.5 font-bold text-destructive" role="alert">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-              <p className="text-sm">{error}</p>
-            </div>
-          )}
-
-          {!form ? (
-            <p className="text-sm font-bold text-muted-foreground">
-              {isLoading
-                ? "Sebentar ya, Koin lagi membaca strukmu…"
-                : "Belum ada struk. Setelah dipindai, hasilnya muncul di sini dan bisa kamu cek dulu sebelum disimpan."}
-            </p>
-          ) : (
-            <>
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="scan-note" className="font-pixel text-[9px] uppercase text-muted-foreground">Toko / catatan</Label>
-                  <Input id="scan-note" className="mt-1.5" value={form.note} onChange={(e) => update({ note: e.target.value })} />
-                </div>
-                <div>
-                  <Label htmlFor="scan-date" className="font-pixel text-[9px] uppercase text-muted-foreground">Tanggal</Label>
-                  <Input id="scan-date" type="date" className="mt-1.5" value={form.date} onChange={(e) => update({ date: e.target.value })} />
-                </div>
-                <div>
-                  <Label htmlFor="scan-amount" className="font-pixel text-[9px] uppercase text-muted-foreground">Total (Rp)</Label>
-                  <Input
-                    id="scan-amount"
-                    type="number"
-                    inputMode="numeric"
-                    min="1"
-                    className="mt-1.5 font-black"
-                    value={form.amount}
-                    onChange={(e) => update({ amount: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Kategori</Label>
+          {form && (
+            <Panel tone="green" label="Hasil bacaan Koin">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <FormField label="Toko / catatan" htmlFor="scan-note">
+                  <Input id="scan-note" value={form.note} onChange={(e) => update({ note: e.target.value })} />
+                </FormField>
+                <FormField label="Total" htmlFor="scan-amount">
+                  <Input id="scan-amount" type="number" inputMode="numeric" min="1" value={form.amount} onChange={(e) => update({ amount: e.target.value })} />
+                </FormField>
+                <FormField label="Tanggal" htmlFor="scan-date">
+                  <Input id="scan-date" type="date" value={form.date} onChange={(e) => update({ date: e.target.value })} />
+                </FormField>
+                <FormField label="Kategori">
                   <Select value={form.categoryId} onValueChange={(v) => update({ categoryId: v })}>
-                    <SelectTrigger className="mt-1.5 w-full" aria-label="Kategori">
+                    <SelectTrigger aria-label="Kategori">
                       <SelectValue placeholder="Pilih kategori" />
                     </SelectTrigger>
                     <SelectContent>
@@ -238,75 +194,54 @@ export function ScannerContent({ userId, categories, accounts, recentScans }: Sc
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </FormField>
+                <FormField label="Dompet" className="sm:col-span-2">
+                  <Select value={form.accountId} onValueChange={(v) => update({ accountId: v })}>
+                    <SelectTrigger aria-label="Dompet">
+                      <SelectValue placeholder="Pilih dompet" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts.map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
               </div>
-
-              <div>
-                <p className="font-pixel text-[9px] uppercase text-muted-foreground">Akun</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {accounts.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      aria-pressed={form.accountId === a.id}
-                      onClick={() => update({ accountId: a.id })}
-                      className={cn(
-                        "h-9 rounded-full border-2.5 px-4 text-sm font-black transition-colors",
-                        form.accountId === a.id ? "border-ink bg-cartoon-sky text-ink shadow-cartoon-sm" : "border-line bg-background hover:bg-accent"
-                      )}
-                    >
-                      {a.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-1">
-                <Button className="flex-1" size="lg" onClick={saveTransaction} disabled={isSaving}>
-                  <Check className="mr-2 h-5 w-5" strokeWidth={3} />
-                  {isSaving ? "Menyimpan…" : "Simpan sebagai transaksi"}
+              <div className="mt-5 flex gap-2.5 pb-1">
+                <Button variant="secondary" onClick={reset} disabled={isSaving}>
+                  Ulang
                 </Button>
-                <Button variant="outline" size="lg" onClick={reset} disabled={isSaving} aria-label="Ulang">
-                  <RotateCcw className="h-5 w-5 sm:mr-2" strokeWidth={2.5} />
-                  <span className="hidden sm:inline">Ulang</span>
+                <Button className="flex-1" onClick={saveTransaction} disabled={isSaving}>
+                  {isSaving ? "Menyimpan…" : "Simpan"}
                 </Button>
               </div>
-            </>
+            </Panel>
           )}
 
           {image && !form && !isLoading && (
-            <Button variant="outline" onClick={reset}>
-              <RotateCcw className="mr-2 h-4 w-4" strokeWidth={2.5} /> Coba struk lain
+            <Button variant="secondary" onClick={reset}>
+              Coba struk lain
             </Button>
           )}
-        </section>
 
-        {/* Riwayat scan */}
-        <section className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-          <h2 className="font-display text-xl font-semibold">Scan sebelumnya</h2>
-          {recentScans.length === 0 ? (
-            <p className="text-sm font-bold text-muted-foreground">Belum ada struk yang disimpan dari scanner.</p>
-          ) : (
-            <ul>
+          <section>
+            <PixelLabel tone="sky">Scan sebelumnya</PixelLabel>
+            <div className="mt-1.5">
+              {recentScans.length === 0 && <p className="text-muted-foreground">&gt; Belum ada struk tersimpan</p>}
               {recentScans.map((scan) => (
-                <li key={scan.id} className="flex items-center gap-2.5 border-b-2 border-dashed border-divider py-2.5 last:border-0">
-                  <CategorySticker category={scan.category} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black">{(scan.note || "").replace(SCAN_PREFIX, "") || "Struk"}</p>
-                    <p className="text-xs font-bold text-muted-foreground">
-                      {new Date(scan.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
-                      {scan.category?.name && ` · ${scan.category.name}`}
-                    </p>
-                  </div>
-                  <span className="text-sm font-black">{formatCurrency(Number(scan.amount))}</span>
-                  <span className="hidden rounded-full border-2 border-ink bg-cartoon-mint px-2 py-0.5 text-[11px] font-black text-ink sm:inline">
-                    Tersimpan
-                  </span>
-                </li>
+                <LogRow
+                  key={scan.id}
+                  name={(scan.note || "").replace(SCAN_PREFIX, "") || "Struk"}
+                  detail={[new Date(scan.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" }), scan.category?.name].filter(Boolean).join(" · ")}
+                  value={`−${formatCurrency(Number(scan.amount))}`}
+                  valueClassName="text-expense"
+                />
               ))}
-            </ul>
-          )}
-        </section>
+            </div>
+          </section>
         </div>
       </div>
     </div>

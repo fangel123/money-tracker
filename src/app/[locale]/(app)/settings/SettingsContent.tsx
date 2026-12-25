@@ -3,23 +3,22 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
 import { MascotBubble } from "@/components/common/MascotBubble";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/common/FormField";
+import { Panel } from "@/components/common/Panel";
+import { PillTabs } from "@/components/common/PillTabs";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { profileSchema, preferencesSchema, changePasswordSchema, type ProfileFormData, type PreferencesFormData, type ChangePasswordFormData } from "@/lib/validators/auth";
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel, AlertDialogAction, AlertDialogFooter } from "@/components/ui/alert-dialog";
-import { User, Lock, Globe, Sun, Moon, Monitor, Download, Trash2, Tags, LogOut, Check } from "lucide-react";
-import { Sticker } from "@/components/common/Sticker";
-import { Link } from "@/i18n/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useRouter, usePathname } from "next/navigation";
 import { useLocaleStore, useThemeStore } from "@/store";
-import { toast } from "@/store";
+import { toast } from "sonner";
 import { deleteAccount } from "./actions";
 import { downloadCsv } from "@/lib/csv";
 import { InstallCard } from "@/components/settings/InstallCard";
@@ -42,14 +41,10 @@ interface SettingsContentProps {
   } | null;
 }
 
-const LOCALES = [
-  { code: "id", name: "Indonesia", flag: "🇮🇩" },
-  { code: "en", name: "English", flag: "🇺🇸" },
-] as const;
-
 export function SettingsContent({ locale, user, profile, reminders: initialReminders, payday: initialPayday }: SettingsContentProps) {
   const t = useTranslations("settings");
   const ct = useTranslations("common");
+  const mt = useTranslations("menu");
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -267,50 +262,17 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
     }
   };
 
-  const displayName = profile?.full_name || user.email.split("@")[0];
   const joined = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString(locale === "en" ? "en-US" : "id-ID", { month: "long", year: "numeric" })
     : null;
-  const fieldLabel = "font-pixel text-[9px] uppercase text-muted-foreground";
-  const card = "scroll-mt-6 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon";
-
-  const sections = [
-    { id: "profil", label: t("profile.title"), icon: User },
-    { id: "preferensi", label: t("preferences.title"), icon: Globe },
-    { id: "keamanan", label: t("security.title"), icon: Lock },
-    { id: "data", label: t("data.title"), icon: Download },
-    { id: "bahaya", label: t("dangerZone.title"), icon: Trash2 },
-  ];
-  const themeOptions = [
-    { value: "light", label: t("preferences.themeLight"), icon: Sun },
-    { value: "dark", label: t("preferences.themeDark"), icon: Moon },
-    { value: "system", label: "Sistem", icon: Monitor },
-  ] as const;
-
-  const dataCard = (id?: string) => (
-    <section id={id} className={card}>
-      <h2 className="font-display text-xl font-semibold">{t("data.title")}</h2>
-      <p className="mt-1 text-[13px] font-bold text-muted-foreground">Unduh semua transaksi ke file CSV.</p>
-      <div className="mt-3 flex flex-wrap gap-2.5">
-        <Button onClick={exportData} disabled={isExporting} className="bg-cartoon-yellow text-ink hover:bg-cartoon-yellow">
-          <Download className="mr-2 h-4 w-4" strokeWidth={3} />
-          {isExporting ? "Mengekspor…" : "Ekspor CSV"}
-        </Button>
-        <Button variant="outline" onClick={handleSignOut}>
-          <LogOut className="mr-2 h-4 w-4" strokeWidth={3} /> Keluar
-        </Button>
-      </div>
-    </section>
-  );
 
   return (
-    <div className="space-y-5 pb-4">
+    <div className="flex flex-1 flex-col">
       <PageHeader title={t("title")} description={t("subtitle")} />
 
       <MascotBubble
         mood={payday ? "happy" : "worried"}
-        size={64}
-        className="lg:max-w-3xl"
+        className="mt-5 lg:max-w-2xl"
         lines={[
           payday
             ? `Gajianmu tanggal ${payday}. Jatah harian aku hitung dari gajian ke gajian.`
@@ -320,243 +282,161 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
         ]}
       />
 
-      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-5">
-        {/* Side nav (desktop) */}
-        <div className="sticky top-6 hidden flex-col gap-5 lg:flex">
-          <nav className="flex flex-col gap-1 rounded-cartoon border-3 border-line bg-card p-3.5 shadow-cartoon" aria-label="Bagian pengaturan">
-            {sections.map(({ id, label, icon: Icon }) => (
-              <a
-                key={id}
-                href={`#${id === "data" ? "data-panel" : id}`}
-                className={cn(
-                  "flex h-12 items-center gap-3 rounded-none border-2.5 border-transparent px-3 text-[15px] font-black transition-colors hover:border-line hover:bg-background",
-                  id === "bahaya" && "text-expense"
-                )}
-              >
-                <Icon className="h-5 w-5" strokeWidth={2.5} />
-                {label}
-              </a>
-            ))}
-            <Link
-              href="/categories"
-              className="flex h-12 items-center gap-3 rounded-none border-2.5 border-transparent px-3 text-[15px] font-black transition-colors hover:border-line hover:bg-background"
+      <div className="mt-7 grid gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-8">
+          <Panel tone="yellow" label="Gajian & pengingat">
+            <FormField
+              className="mt-4"
+              label="Tanggal gajian"
+              hint="Jatah harian dihitung dari gajian ke gajian. Sabtu/Minggu otomatis maju ke Jumat; gaji yang cair lebih awal ikut terbaca."
             >
-              <Tags className="h-5 w-5" strokeWidth={2.5} />
-              Kategori
-            </Link>
-          </nav>
-          {dataCard("data-panel")}
-          <InstallCard className={card} />
-        </div>
-
-        <div className="space-y-5">
-          <div className="grid gap-5 xl:grid-cols-2">
-            {/* Profil */}
-            <section id="profil" className={card}>
-              <h2 className="font-display text-xl font-semibold">{t("profile.title")}</h2>
-              <form onSubmit={profileForm.handleSubmit(handleProfileSubmit)} className="mt-4 flex flex-col gap-4">
-                <div className="flex items-center gap-3.5">
-                  <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-3 border-ink bg-cartoon-lilac font-display text-3xl font-bold text-ink shadow-cartoon-sm">
-                    {displayName[0]?.toUpperCase()}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-xl font-semibold">{displayName}</p>
-                    {joined && <p className="text-[13px] font-bold text-muted-foreground">Bergabung {joined}</p>}
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="full_name" className={fieldLabel}>{t("profile.nameLabel")}</Label>
-                  <Input {...profileForm.register("full_name")} id="full_name" placeholder={t("profile.namePlaceholder")} className="mt-1.5" />
-                  {profileForm.formState.errors.full_name && (
-                    <p className="mt-1 text-sm text-destructive">{profileForm.formState.errors.full_name.message}</p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="email" className={fieldLabel}>{t("profile.emailLabel")}</Label>
-                  <Input id="email" value={user.email} disabled className="mt-1.5" />
-                  <p className="mt-1 text-xs font-bold text-muted-foreground">{t("profile.emailNote")}</p>
-                </div>
-                <Button type="submit" className="self-end" disabled={profileMutation.isPending}>
-                  <Check className="mr-1.5 h-4 w-4" strokeWidth={3} />
-                  {profileMutation.isPending ? t("profile.saving") : "Simpan Profil"}
-                </Button>
-              </form>
-            </section>
-
-            {/* Preferensi */}
-            <section id="preferensi" className={card}>
-              <h2 className="font-display text-xl font-semibold">{t("preferences.title")}</h2>
-              <form onSubmit={preferencesForm.handleSubmit(handlePreferencesSubmit)} className="mt-4 flex flex-col gap-4">
-                <div>
-                  <p className={fieldLabel}>{t("preferences.languageLabel")}</p>
-                  <div className="mt-2 flex gap-2">
-                    {LOCALES.map((l) => {
-                      const active = preferencesForm.watch("locale") === l.code;
-                      return (
-                        <button
-                          key={l.code}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => preferencesForm.setValue("locale", l.code)}
-                          className={cn(
-                            "h-10 rounded-full border-2.5 px-4 text-sm font-black transition-colors",
-                            active ? "border-ink bg-cartoon-sky text-ink shadow-cartoon-sm" : "border-line bg-background hover:bg-accent"
-                          )}
-                        >
-                          {l.flag} {l.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div>
-                  <p className={fieldLabel}>{t("preferences.themeLabel")}</p>
-                  <div className="mt-2 grid grid-cols-3 gap-2.5">
-                    {themeOptions.map(({ value, label, icon: Icon }) => {
-                      const active = preferencesForm.watch("theme") === value;
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => preferencesForm.setValue("theme", value)}
-                          className={cn(
-                            "flex h-[84px] flex-col items-center justify-center gap-1.5 rounded-none border-3 text-sm font-black transition-colors",
-                            active ? "border-ink bg-cartoon-lilac text-ink shadow-cartoon-sm" : "border-line bg-background hover:bg-accent"
-                          )}
-                        >
-                          <Icon className="h-6 w-6" strokeWidth={2.5} />
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="border-t-2 border-dashed border-divider pt-4">
-                  <p className={fieldLabel}>Tanggal gajian</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <Select value={payday ? String(payday) : "none"} onValueChange={changePayday}>
-                      <SelectTrigger className="w-[150px] shrink-0" aria-label="Tanggal gajian">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        <SelectItem value="none">Tidak diatur</SelectItem>
-                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                          <SelectItem key={d} value={String(d)}>
-                            Tanggal {d}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="min-w-[180px] flex-1 text-xs font-bold text-muted-foreground">
-                      Budget harian dihitung dari gajian ke gajian. Sabtu/Minggu otomatis maju ke Jumat; gaji yang cair lebih awal ikut terbaca.
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-3 border-t-2 border-dashed border-divider pt-4">
-                  {([
-                    ["budget", "Pengingat budget", "Kabari kalau budget sudah lewat batas peringatannya"],
-                    ["debt", "Pengingat utang", "H-1 sebelum jatuh tempo, dan saat sudah lewat"],
-                  ] as const).map(([key, label, hint]) => (
-                    <div key={key} className="flex items-center gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p id={`reminder-${key}`} className="text-[15px] font-black">{label}</p>
-                        <p className="text-xs font-bold text-muted-foreground">{hint}</p>
-                      </div>
-                      <Switch
-                        aria-labelledby={`reminder-${key}`}
-                        checked={reminders[key]}
-                        onCheckedChange={(v) => toggleReminder(key, v)}
-                      />
-                    </div>
+              <Select value={payday ? String(payday) : "none"} onValueChange={changePayday}>
+                <SelectTrigger aria-label="Tanggal gajian">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-72">
+                  <SelectItem value="none">Tidak diatur</SelectItem>
+                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                    <SelectItem key={d} value={String(d)}>
+                      Tanggal {d}
+                    </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <div className="mt-5 space-y-4">
+              {(
+                [
+                  ["budget", "Pengingat budget", "Kabari kalau budget sudah lewat batas peringatannya."],
+                  ["debt", "Pengingat utang", "H-1 sebelum jatuh tempo, dan saat sudah lewat."],
+                ] as const
+              ).map(([key, label, hint]) => (
+                <div key={key} className="flex items-center gap-4">
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <p id={`reminder-${key}`}>{label}</p>
+                    <p className="text-sm normal-case text-muted-foreground">{hint}</p>
+                  </div>
+                  <Switch aria-labelledby={`reminder-${key}`} checked={reminders[key]} onCheckedChange={(v) => toggleReminder(key, v)} />
                 </div>
-                <Button type="submit" className="self-end" disabled={preferencesMutation.isPending}>
-                  <Check className="mr-1.5 h-4 w-4" strokeWidth={3} />
+              ))}
+            </div>
+          </Panel>
+
+          <div id="preferensi" className="scroll-mt-6">
+            <Panel tone="sky" label={t("preferences.title")}>
+              <form onSubmit={preferencesForm.handleSubmit(handlePreferencesSubmit)} className="mt-4 flex flex-col gap-5">
+                <FormField label={t("preferences.languageLabel")}>
+                  <PillTabs
+                    stretch
+                    label={t("preferences.languageLabel")}
+                    value={preferencesForm.watch("locale")}
+                    onChange={(value) => preferencesForm.setValue("locale", value)}
+                    options={[
+                      { value: "id", label: "Indonesia" },
+                      { value: "en", label: "English" },
+                    ]}
+                  />
+                </FormField>
+                <FormField label={t("preferences.themeLabel")}>
+                  <PillTabs
+                    stretch
+                    label={t("preferences.themeLabel")}
+                    value={preferencesForm.watch("theme")}
+                    onChange={(value) => preferencesForm.setValue("theme", value)}
+                    options={[
+                      { value: "light", label: mt("themeLight") },
+                      { value: "dark", label: mt("themeDark") },
+                      { value: "system", label: mt("themeSystem") },
+                    ]}
+                  />
+                </FormField>
+                <Button type="submit" className="mb-1" disabled={preferencesMutation.isPending}>
                   {preferencesMutation.isPending ? t("preferences.saving") : t("preferences.save")}
                 </Button>
               </form>
-            </section>
+            </Panel>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            {/* Keamanan */}
-            <section id="keamanan" className={card}>
-              <h2 className="font-display text-xl font-semibold">{t("security.title")}</h2>
-              <form onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)} className="mt-4 flex flex-col gap-4">
-                <div className="grid gap-3.5 md:grid-cols-3">
-                  {([
-                    ["current_password", "Sandi sekarang", "current-password"],
-                    ["new_password", "Sandi baru", "new-password"],
-                    ["confirm_password", "Ulangi sandi", "new-password"],
-                  ] as const).map(([name, label, autoComplete]) => (
-                    <div key={name}>
-                      <Label htmlFor={name} className={fieldLabel}>{label}</Label>
-                      <Input {...passwordForm.register(name)} id={name} type="password" autoComplete={autoComplete} className="mt-1.5" />
-                      {passwordForm.formState.errors[name] && (
-                        <p className="mt-1 text-sm text-destructive">{passwordForm.formState.errors[name]?.message}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-[13px] font-bold text-muted-foreground">{t("security.newPasswordNote")}</p>
-                  <Button type="submit" disabled={passwordMutation.isPending} className="bg-cartoon-mint text-ink hover:bg-cartoon-mint">
-                    <Lock className="mr-1.5 h-4 w-4" strokeWidth={3} />
-                    {passwordMutation.isPending ? t("security.updating") : "Ganti Sandi"}
-                  </Button>
-                </div>
-              </form>
-            </section>
+          <InstallCard />
+        </div>
 
-            {/* Zona bahaya */}
-            <section id="bahaya" className="scroll-mt-6 flex flex-col gap-3 rounded-cartoon border-3 border-cartoon-red bg-card p-5 shadow-[4px_4px_0_0_#ff4f6d]">
-              <div className="flex items-center gap-3">
-                <Sticker color="#ff4f6d" size="md">
-                  <Trash2 />
-                </Sticker>
-                <div>
-                  <h2 className="font-display text-lg font-semibold">{t("dangerZone.title")}</h2>
-                  <p className="text-xs font-bold text-muted-foreground">Hapus akun & semua data permanen</p>
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="delete_confirm" className={fieldLabel}>{t("dangerZone.confirmDelete")}</Label>
-                <Input
-                  id="delete_confirm"
-                  type="text"
-                  placeholder={t("dangerZone.confirmDeleteWord")}
-                  value={deleteConfirm}
-                  onChange={(e) => setDeleteConfirm(e.target.value)}
-                  className="mt-1.5 h-11"
-                />
-              </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="w-full" disabled={deleteConfirm !== t("dangerZone.confirmDeleteWord")}>
+        <div className="flex min-w-0 flex-col gap-8">
+          <Panel tone="green" label={t("profile.title")} right={joined && `Sejak ${joined}`}>
+            <form onSubmit={profileForm.handleSubmit(handleProfileSubmit)} className="mt-4 flex flex-col gap-5">
+              <FormField label={t("profile.nameLabel")} htmlFor="full_name" error={profileForm.formState.errors.full_name?.message}>
+                <Input {...profileForm.register("full_name")} id="full_name" placeholder={t("profile.namePlaceholder")} />
+              </FormField>
+              <FormField label={t("profile.emailLabel")} htmlFor="email" hint={t("profile.emailNote")}>
+                <Input id="email" value={user.email} disabled />
+              </FormField>
+              <Button type="submit" className="mb-1" disabled={profileMutation.isPending}>
+                {profileMutation.isPending ? t("profile.saving") : "Simpan profil"}
+              </Button>
+            </form>
+          </Panel>
+
+          <Panel label={t("security.title")}>
+            <form onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)} className="mt-4 flex flex-col gap-5">
+              {(
+                [
+                  ["current_password", "Sandi sekarang", "current-password", undefined],
+                  ["new_password", "Sandi baru", "new-password", t("security.newPasswordNote")],
+                  ["confirm_password", "Ulangi sandi baru", "new-password", undefined],
+                ] as const
+              ).map(([name, label, autoComplete, hint]) => (
+                <FormField key={name} label={label} htmlFor={name} hint={hint} error={passwordForm.formState.errors[name]?.message}>
+                  <PasswordInput {...passwordForm.register(name)} id={name} autoComplete={autoComplete} />
+                </FormField>
+              ))}
+              <Button type="submit" variant="secondary" className="mb-1" disabled={passwordMutation.isPending}>
+                {passwordMutation.isPending ? t("security.updating") : "Ganti sandi"}
+              </Button>
+            </form>
+          </Panel>
+
+          <Panel tone="yellow" label={t("data.title")}>
+            <p className="mt-2 text-sm normal-case text-muted-foreground">Unduh semua transaksi ke file CSV.</p>
+            <div className="mt-3 flex gap-2.5 pb-1">
+              <Button onClick={exportData} disabled={isExporting} variant="yellow" className="flex-1">
+                {isExporting ? "Mengekspor…" : "Ekspor CSV"}
+              </Button>
+              <Button variant="secondary" className="flex-1" onClick={handleSignOut}>
+                Keluar
+              </Button>
+            </div>
+          </Panel>
+
+          <Panel tone="pink" label={t("dangerZone.title")}>
+            <p className="mt-2 text-sm normal-case text-muted-foreground">Hapus akun dan semua data secara permanen.</p>
+            <FormField className="mt-4" label={t("dangerZone.confirmDelete")} htmlFor="delete_confirm">
+              <Input
+                id="delete_confirm"
+                type="text"
+                placeholder={t("dangerZone.confirmDeleteWord")}
+                value={deleteConfirm}
+                onChange={(e) => setDeleteConfirm(e.target.value)}
+              />
+            </FormField>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="mb-1 mt-4 w-full" disabled={deleteConfirm !== t("dangerZone.confirmDeleteWord")}>
+                  {t("dangerZone.deleteAccountButton")}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("dangerZone.deleteAccountTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>{t("dangerZone.deleteAccountDescription")}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{ct("cancel")}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteAccount} disabled={deleteConfirm !== t("dangerZone.confirmDeleteWord")}>
                     {t("dangerZone.deleteAccountButton")}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t("dangerZone.deleteAccountTitle")}</AlertDialogTitle>
-                    <AlertDialogDescription>{t("dangerZone.deleteAccountDescription")}</AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{ct("cancel")}</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteAccount} disabled={deleteConfirm !== t("dangerZone.confirmDeleteWord")}>
-                      {t("dangerZone.deleteAccountButton")}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </section>
-          </div>
-
-          <div className="space-y-5 lg:hidden">
-            <InstallCard className={card} />
-            {dataCard("data")}
-          </div>
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </Panel>
         </div>
       </div>
     </div>
