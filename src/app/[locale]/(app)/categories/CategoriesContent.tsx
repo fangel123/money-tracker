@@ -8,9 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/common/EmptyState";
-import { Plus, Edit, Trash2, Square, MoreVertical, Check } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,9 +17,11 @@ import { Category } from "@/types/domain";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { DynamicIcon } from "@/components/common/DynamicIcon";
 import { CategorySticker } from "@/components/common/CategorySticker";
-import { stickerTilt } from "@/components/common/Sticker";
 import { PageHeader } from "@/components/common/PageHeader";
 import { MascotBubble } from "@/components/common/MascotBubble";
+import { Panel } from "@/components/common/Panel";
+import { PillTabs } from "@/components/common/PillTabs";
+import { toast } from "sonner";
 
 interface CategoriesContentProps {
   locale: "id" | "en";
@@ -35,7 +35,7 @@ const DEFAULT_ICONS = [
   "graduation-cap", "file-text", "more-horizontal", "home", "coffee", "music"
 ];
 
-// Palet kartun — sticker otomatis dilunakkan jadi pastel
+// Palet piksel; kotak ikonnya otomatis dilunakkan
 const DEFAULT_COLORS = ["#ff6fa1", "#ff9f43", "#ffd23f", "#5ce07a", "#7ef0c8", "#5ad1ff", "#b49cff", "#c9c3ef"];
 
 /** True on the lg breakpoint, where the editor sits beside the grid instead of in a dialog. */
@@ -103,6 +103,7 @@ export function CategoriesContent({ locale, userId, initialCategories }: Categor
       setEditingCategory(isDesktop ? saved : null);
       if (saved?.type) setActiveTab(saved.type);
     },
+    onError: () => toast.error("Gagal menyimpan kategori"),
   });
 
   const deleteMutation = useMutation({
@@ -114,7 +115,9 @@ export function CategoriesContent({ locale, userId, initialCategories }: Categor
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       if (editingCategory?.id === id) setEditingCategory(null);
+      setShowForm(false);
     },
+    onError: () => toast.error("Gagal menghapus kategori"),
   });
 
   const handleEdit = (category: Category) => {
@@ -129,219 +132,116 @@ export function CategoriesContent({ locale, userId, initialCategories }: Categor
 
   const filteredCategories = categories.filter((c) => c.type === activeTab);
 
-  const tabs = (
-    <div className="grid grid-cols-2 gap-1.5 rounded-none border-3 border-line bg-card p-1.5 shadow-cartoon-sm sm:max-w-md lg:w-[360px] lg:bg-background lg:shadow-none">
-      {(["expense", "income"] as const).map((tab) => (
-        <button
-          key={tab}
-          onClick={() => setActiveTab(tab)}
-          aria-pressed={activeTab === tab}
-          className={cn(
-            "h-11 rounded-none border-2.5 text-sm font-black transition-colors",
-            activeTab === tab
-              ? cn("border-ink text-ink", tab === "expense" ? "bg-cartoon-pink" : "bg-cartoon-mint")
-              : "border-transparent hover:bg-accent"
-          )}
-        >
-          {t(`tabs.${tab}`)} · {categories.filter((c) => c.type === tab).length}
-        </button>
-      ))}
-    </div>
+  const form = (formId: string) => (
+    <>
+      <CategoryForm
+        key={editingCategory?.id ?? `new-${activeTab}`}
+        formId={formId}
+        initialData={editingCategory}
+        count={editingCategory ? txCounts[editingCategory.id] || 0 : undefined}
+        onSubmit={(data) => saveMutation.mutate(data)}
+        defaultType={activeTab}
+      />
+      <div className="mt-5 flex gap-2.5 pb-1">
+        {editingCategory && !editingCategory.is_default && (
+          <Button
+            type="button"
+            variant="destructive"
+            className="flex-1"
+            onClick={() => deleteMutation.mutate(editingCategory.id)}
+            disabled={deleteMutation.isPending}
+          >
+            {ct("delete")}
+          </Button>
+        )}
+        <Button type="submit" form={formId} className="flex-1" disabled={saveMutation.isPending}>
+          {saveMutation.isPending ? ct("saving") : ct("save")}
+        </Button>
+      </div>
+    </>
   );
-
-  const newButton = (
-    <Button onClick={handleNew} aria-label={t("addTitle")}>
-      <Plus className="h-5 w-5 sm:mr-1.5" strokeWidth={3} />
-      <span className="hidden sm:inline">Kategori Baru</span>
-    </Button>
-  );
+  const formTitle = editingCategory ? t("editTitle") : t("addTitle");
 
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader
-        title="Kategori"
-        description={t("header.description")}
-        action={<div className="lg:hidden">{newButton}</div>}
-      />
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="Kategori" description={t("header.description")} />
 
-      <MascotBubble
-        mood="happy"
-        size={64}
-        className="lg:max-w-3xl"
-        lines={[
-          "Kategori yang rapi bikin aku makin jago menebak waktu kamu catat cepat.",
-          "Kasih warna dan ikon beda tiap kategori biar statistiknya gampang dibaca.",
-          "Kategori yang jarang dipakai boleh dihapus. Transaksi lamanya tetap aman.",
-        ]}
-      />
-
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-5">
-        <section className="space-y-5 lg:rounded-cartoon lg:border-3 lg:border-line lg:bg-card lg:p-5 lg:shadow-cartoon">
-          <div className="flex items-center justify-between gap-3">
-            {tabs}
-            <div className="hidden lg:block">{newButton}</div>
-          </div>
-
+      <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <MascotBubble
+            mood="happy"
+            className="lg:max-w-xl"
+            lines={[
+              "Kategori yang rapi bikin aku makin jago menebak waktu kamu catat cepat.",
+              "Kategori yang jarang dipakai boleh dihapus. Transaksi lamanya tetap aman.",
+            ]}
+          />
+          <PillTabs
+            label={t("form.typeLabel")}
+            value={activeTab}
+            onChange={setActiveTab}
+            options={(["expense", "income"] as const).map((tab) => ({
+              value: tab,
+              label: `${t(`tabs.${tab}`)} ${categories.filter((c) => c.type === tab).length}`,
+            }))}
+          />
           {filteredCategories.length === 0 ? (
-            <div className="rounded-cartoon border-3 border-line bg-card p-8 shadow-cartoon lg:border-0 lg:p-4 lg:shadow-none">
-              <EmptyState
-                icon={<Square className="h-12 w-12" />}
-                titleKey="categories.empty.title"
-                descriptionKey="categories.empty.description"
-                actionKey="categories.empty.action"
-                onAction={handleNew}
-              />
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {filteredCategories.map((category, idx) => (
-                <CategoryCard
-                  key={category.id}
-                  index={idx}
-                  category={category}
-                  count={txCounts[category.id] || 0}
-                  selected={isDesktop && editingCategory?.id === category.id}
-                  onEdit={handleEdit}
-                  onDelete={(id) => deleteMutation.mutate(id)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Desktop editor panel */}
-        {isDesktop && (
-          <aside className="sticky top-6 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-            <h2 className="mb-4 font-display text-xl font-semibold">
-              {editingCategory ? t("editTitle") : t("addTitle")}
-            </h2>
-            <CategoryForm
-              key={editingCategory?.id ?? `new-${activeTab}`}
-              formId="category-panel-form"
-              initialData={editingCategory}
-              count={editingCategory ? txCounts[editingCategory.id] || 0 : undefined}
-              onSubmit={(data) => saveMutation.mutate(data)}
-              defaultType={activeTab}
+            <EmptyState
+              titleKey="categories.empty.title"
+              descriptionKey="categories.empty.description"
+              actionKey="categories.empty.action"
+              onAction={handleNew}
             />
-            <div className="mt-5 flex gap-3">
-              {editingCategory && !editingCategory.is_default && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => deleteMutation.mutate(editingCategory.id)}
-                  disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="mr-1.5 h-4 w-4" strokeWidth={3} />
-                  {ct("delete")}
-                </Button>
-              )}
-              <Button type="submit" form="category-panel-form" className="flex-1" disabled={saveMutation.isPending}>
-                <Check className="mr-1.5 h-4 w-4" strokeWidth={3} />
-                {saveMutation.isPending ? ct("saving") : ct("save")}
-              </Button>
-            </div>
+          ) : (
+            <ul className="grid gap-2.5 sm:grid-cols-2">
+              {filteredCategories.map((category) => {
+                const selected = isDesktop && editingCategory?.id === category.id;
+                return (
+                  <li key={category.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(category)}
+                      aria-pressed={selected}
+                      aria-label={`${ct("edit")} ${category.name}`}
+                      className={cn(
+                        "flex w-full items-center gap-3 p-1.5 text-left leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selected ? "bg-cartoon-yellow text-ink" : "bg-segment hover:brightness-110"
+                      )}
+                    >
+                      <CategorySticker category={category} />
+                      <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                      <span className={cn("shrink-0 pr-1.5 text-sm", !selected && "text-muted-foreground")}>{txCounts[category.id] || 0}×</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {isDesktop && (
+          <aside className="sticky top-8">
+            <Panel hero tone="yellow" label={formTitle}>
+              <div className="mt-4">{form("category-panel-form")}</div>
+            </Panel>
           </aside>
         )}
       </div>
 
-      {/* Form Modal (mobile) */}
+      <div className="mt-auto pt-8">
+        <Button variant="yellow" size="lg" className="w-full lg:w-auto" onClick={handleNew}>
+          + Kategori baru
+        </Button>
+      </div>
+
       <Dialog open={showForm && !isDesktop} onOpenChange={setShowForm}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">
-              {editingCategory ? t("editTitle") : t("addTitle")}
-            </DialogTitle>
+            <DialogTitle>{formTitle}</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <CategoryForm
-              key={editingCategory?.id ?? `new-${activeTab}`}
-              formId="category-form"
-              initialData={editingCategory}
-              count={editingCategory ? txCounts[editingCategory.id] || 0 : undefined}
-              onSubmit={(data) => saveMutation.mutate(data)}
-              defaultType={activeTab}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" className="rounded-full" onClick={() => setShowForm(false)}>
-              {ct("cancel")}
-            </Button>
-            <Button
-              type="submit"
-              form="category-form"
-              className="rounded-full font-bold"
-              disabled={saveMutation.isPending}
-            >
-              {saveMutation.isPending ? ct("saving") : ct("save")}
-            </Button>
-          </DialogFooter>
+          <div>{form("category-form")}</div>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function CategoryCard({
-  index,
-  category,
-  count,
-  selected,
-  onEdit,
-  onDelete,
-}: {
-  index: number;
-  category: Category;
-  count: number;
-  selected: boolean;
-  onEdit: (category: Category) => void;
-  onDelete: (id: string) => void;
-}) {
-  const ct = useTranslations("common");
-
-  return (
-    <div
-      className={cn(
-        "relative flex flex-col items-center rounded-cartoon border-3 border-line bg-card px-2 pb-4 pt-5 shadow-cartoon",
-        selected && "outline outline-4 outline-offset-2 outline-cartoon-lime"
-      )}
-    >
-      <button
-        onClick={() => onEdit(category)}
-        aria-pressed={selected}
-        className="flex w-full flex-col items-center gap-2"
-        aria-label={`${ct("edit")} ${category.name}`}
-      >
-        <CategorySticker category={category} size="lg" tilt={stickerTilt(index) * 1.3} />
-        <h3 className="mt-0.5 max-w-full truncate px-1 text-sm font-black">{category.name}</h3>
-        <span className="text-xs font-bold text-muted-foreground">{count} transaksi</span>
-      </button>
-      <div className="absolute right-2 top-2 lg:hidden">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-line bg-background" aria-label={ct("actions")}>
-            <MoreVertical className="h-4 w-4" strokeWidth={3} />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="rounded-2xl border-line shadow-xl">
-          <DropdownMenuItem onClick={() => onEdit(category)} className="rounded-xl cursor-pointer">
-            <Edit className="mr-2 h-4 w-4" />
-            {ct("edit")}
-          </DropdownMenuItem>
-          {!category.is_default && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => onDelete(category.id)}
-                className="text-destructive focus:text-destructive rounded-xl cursor-pointer"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                {ct("delete")}
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      </div>
     </div>
   );
 }
@@ -387,10 +287,10 @@ function CategoryForm({
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Preview */}
       <div className="flex items-center gap-3.5">
-        <CategorySticker category={{ icon: selectedIcon ?? null, color: selectedColor ?? null }} size="lg" tilt={-6} className="h-[72px] w-[72px] rounded-none [&_svg]:h-8 [&_svg]:w-8" />
+        <CategorySticker category={{ icon: selectedIcon ?? null, color: selectedColor ?? null }} className="h-14 w-14 [&_svg]:h-7 [&_svg]:w-7" />
         <div className="min-w-0">
-          <p className="truncate font-display text-xl font-semibold">{name || t("form.namePlaceholder")}</p>
-          <p className="text-[13px] font-bold text-muted-foreground">
+          <p className="truncate text-lg">{name || t("form.namePlaceholder")}</p>
+          <p className="text-sm text-muted-foreground">
             {t(`tabs.${type}`)}
             {count !== undefined && ` · ${count} transaksi`}
           </p>
@@ -398,15 +298,15 @@ function CategoryForm({
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.nameLabel")}</Label>
+        <Label>{t("form.nameLabel")}</Label>
         <Input {...register("name")} placeholder={t("form.namePlaceholder")} className="mt-1.5" />
-        {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
+        {errors.name && <p className="mt-1 text-xs normal-case text-destructive">{errors.name.message}</p>}
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.typeLabel")}</Label>
+        <Label>{t("form.typeLabel")}</Label>
         <Select value={type} onValueChange={(value) => setValue("type", value as "income" | "expense")}>
-          <SelectTrigger className="mt-1.5 w-full">
+          <SelectTrigger className="mt-1.5">
             <SelectValue placeholder={t("form.typeLabel")} />
           </SelectTrigger>
           <SelectContent>
@@ -417,7 +317,7 @@ function CategoryForm({
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.iconLabel")}</Label>
+        <Label>{t("form.iconLabel")}</Label>
         <div className="mt-2 grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-6">
           {DEFAULT_ICONS.map((icon) => {
             const active = selectedIcon === icon;
@@ -429,10 +329,9 @@ function CategoryForm({
                 aria-pressed={active}
                 aria-label={`Ikon ${icon}`}
                 className={cn(
-                  "flex h-11 items-center justify-center rounded-xl border-2.5 transition-colors",
-                  active ? "border-ink text-ink" : "border-line bg-background hover:bg-accent"
+                  "flex h-11 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "bg-cartoon-yellow text-ink" : "bg-segment hover:brightness-110"
                 )}
-                style={active ? { background: `color-mix(in srgb, ${selectedColor || "#ff6fa1"} 55%, #ffffff)` } : undefined}
               >
                 <DynamicIcon name={icon} className="h-5 w-5 stroke-[2.5]" />
               </button>
@@ -442,7 +341,7 @@ function CategoryForm({
       </div>
 
       <div>
-        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.colorLabel")}</Label>
+        <Label>{t("form.colorLabel")}</Label>
         <div className="mt-2 grid grid-cols-8 gap-2">
           {DEFAULT_COLORS.map((color) => {
             const active = selectedColor?.toLowerCase() === color;
@@ -453,7 +352,10 @@ function CategoryForm({
                 onClick={() => setValue("color", color)}
                 aria-pressed={active}
                 aria-label={`Warna ${color}`}
-                className={cn("h-10 rounded-xl border-ink transition-transform", active ? "border-[3.5px] shadow-cartoon-sm" : "border-2.5 hover:scale-105")}
+                className={cn(
+                  "h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active && "shadow-[inset_0_0_0_3px_#0b0c1f,inset_0_0_0_6px_#fff6d6]"
+                )}
                 style={{ backgroundColor: color }}
               />
             );

@@ -1,15 +1,28 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Nama bayangan khusus dari tailwind.config.ts, supaya cn("shadow-frame", "shadow-none") saling menimpa
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      shadow: [
+        { shadow: ["frame", "frame-sm", "hud", "field", "field-focus", "field-error", "press-green", "press-yellow", "press-pink", "press-dark"] },
+      ],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Rupiah ditulis sebagai angka polos seperti skor game ("56.700"); mata uang lain tetap dengan simbolnya. */
 export function formatCurrency(
   amount: number,
   currency: string = "IDR",
   locale: string = "id-ID"
 ): string {
+  if (currency === "IDR") return formatNumber(amount, locale);
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -80,6 +93,11 @@ export function getInitials(name: string): string {
     .join("")
     .toUpperCase()
     .slice(0, 2);
+}
+
+/** Angka ringkas untuk tempat sempit: 57 rb, 1,2 jt. */
+export function formatCompact(amount: number, locale: string = "id-ID"): string {
+  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(amount);
 }
 
 export function truncate(str: string, length: number): string {

@@ -83,7 +83,8 @@ export function computeReminders({
       const threshold = raw <= 1 ? raw * 100 : raw;
       if (percent < threshold) continue;
 
-      const over = percent >= 100;
+      // Pas 100% (mis. setelah diperbaiki di halaman Budget) berarti habis, belum lewat
+      const over = percent > 100;
       const name = b.category?.name ?? "Budget";
       reminders.push({
         id: `budget:${b.id}:${start}:${over ? "over" : "near"}`,

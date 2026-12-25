@@ -4,10 +4,11 @@ import { useRefreshData } from "@/hooks/use-refresh-data";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/common/Mascot";
-import { LiveMascot } from "@/components/common/LiveMascot";
-import { Input } from "@/components/ui/input";
-import { Send, Loader2, CheckCircle2, Camera, X, AlertCircle, Plus } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { DialogBox } from "@/components/common/MascotBubble";
+import { PageHeader } from "@/components/common/PageHeader";
+import { PixelLabel } from "@/components/common/Panel";
+import { PixelIcon } from "@/components/common/pixel";
+import { cn } from "@/lib/utils";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -19,21 +20,15 @@ interface ChatMessage {
 const STORAGE_KEY = "ai_advisor_history";
 const INITIAL_MSG: ChatMessage = {
   role: "assistant",
-  content: "Halo! Saya AI Advisor baru kamu. Kini saya tahu seluruh isi dompet, riwayat transaksi, dan budget kamu. Saya bisa jawab pertanyaan atau disuruh untuk nambah/hapus data! (Contoh: 'Berapa total saldoku?', 'Tolong hapus pengeluaran kopi kemarin', 'Buat dompet baru namanya OVO saldo 100rb')."
+  content: "Halo, aku Koin! Aku tahu isi dompet, riwayat transaksi, dan budget kamu. Tanya apa saja, atau suruh aku menambah dan menghapus data. Contoh: “Berapa total saldoku?”, “Hapus pengeluaran kopi kemarin”, “Buat dompet OVO saldo 100rb”."
 };
 
-const SUGGESTIONS = [
-  { text: "Berapa sisa budget bulan ini?", color: "#ffd23f" },
-  { text: "Kapan goal terdekatku tercapai?", color: "#7ef0c8" },
-  { text: "Ringkas pengeluaran bulan ini", color: "#5ad1ff" },
-  { text: "Tips hemat transport", color: "#ff9f43" },
-];
+const SUGGESTIONS = ["Berapa sisa budget bulan ini?", "Kapan goal terdekatku tercapai?", "Ringkas pengeluaran bulan ini", "Tips hemat transport"];
 
 // Data yang dikirim ke AI oleh /api/ai/advisor
-const CONTEXT_SOURCES = ["Akun", "50 transaksi terakhir", "Kategori", "Budget", "Goals", "Utang", "Rencana"];
+const CONTEXT_SOURCES = ["Dompet", "50 transaksi terakhir", "Kategori", "Budget", "Misi tabungan", "Utang", "Rencana"];
 
-export function AIAdvisorContent({ user }: { user: any }) {
-  const router = useRouter();
+export function AIAdvisorContent() {
   const refreshData = useRefreshData();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -126,152 +121,127 @@ export function AIAdvisorContent({ user }: { user: any }) {
     }
   };
 
-  return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
-    <div className="relative flex h-[calc(100dvh-13rem)] flex-col overflow-hidden rounded-cartoon border-3 border-line bg-card shadow-cartoon lg:h-[calc(100vh-9.5rem)]">
-      <div className="flex items-center justify-between border-b-2 border-dashed border-divider px-4 py-3">
-        <div className="flex items-center gap-3">
-          <LiveMascot size={48} />
-          <div>
-            <h2 className="font-display text-lg font-semibold leading-tight">Koin</h2>
-            <p className="text-xs font-bold text-muted-foreground">AI Advisor · baca data keuanganmu</p>
-          </div>
-        </div>
-        <Button variant="outline" size="sm" onClick={clearHistory}>
-          <Plus className="mr-1 h-4 w-4" strokeWidth={3} /> Chat baru
-        </Button>
-      </div>
-
-      <div ref={chatRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            {msg.role !== 'user' && <Mascot size={32} motion="blink" className="mb-1 hidden sm:block" />}
-            <div className={`max-w-[80%] border-3 px-4 py-3 ${
-              msg.role === 'user' 
-                ? 'rounded-none rounded-br-md border-ink bg-primary text-ink shadow-cartoon-sm' 
-                : 'rounded-none rounded-bl-md border-line bg-background text-foreground'
-            }`}>
-              {msg.image && (
-                <img src={msg.image} alt="User upload" className="rounded-xl mb-2 max-h-48 object-cover" />
-              )}
-              {msg.content && <p className="whitespace-pre-wrap text-sm font-bold leading-relaxed">{msg.content}</p>}
-              
-              {msg.action && msg.action !== "answer" && msg.action !== "error" && (
-                <div className="mt-2 flex w-max items-center gap-1 rounded-full border-2 border-ink bg-cartoon-mint px-2 py-0.5 text-xs font-black text-ink">
-                  <CheckCircle2 className="h-3 w-3" /> Berhasil Update Data
-                </div>
-              )}
-              {msg.action === "error" && (
-                <div className="mt-2 flex items-center gap-1 text-xs font-semibold bg-destructive/10 text-destructive py-1 px-2 rounded-lg w-max">
-                  <AlertCircle className="h-3 w-3" /> Gagal mengeksekusi aksi
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="rounded-none rounded-bl-md border-3 border-line bg-background px-4 py-3">
-              <Loader2 className="h-4 w-4 animate-spin" />
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2 border-t-2 border-dashed border-divider p-3 sm:p-4">
-        {messages.length <= 1 && !isLoading && (
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide lg:hidden">
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s.text}
-                type="button"
-                onClick={() => handleSend(s.text)}
-                className="shrink-0 rounded-full border-2.5 border-ink px-3 py-1.5 text-xs font-black text-ink"
-                style={{ background: s.color }}
-              >
-                {s.text}
-              </button>
-            ))}
-          </div>
-        )}
-        {imagePreview && (
-          <div className="relative w-max">
-            <img src={imagePreview} alt="Preview" className="h-16 w-16 object-cover rounded-lg border border-border" />
-            <button onClick={() => setImagePreview(null)} className="absolute -top-2 -right-2 bg-destructive text-white rounded-full p-0.5 shadow-md">
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        )}
-        <div className="flex gap-2">
-          <input 
-            type="file" 
-            accept="image/*" 
-            ref={fileInputRef}
-            className="hidden" 
-            onChange={handleFileChange}
-          />
-          <Button 
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()} 
-            disabled={isLoading}
-            size="icon"
-            className="shrink-0"
-            aria-label="Lampirkan foto"
-          >
-            <Camera className="h-5 w-5" strokeWidth={2.5} />
-          </Button>
-
-          <Input 
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleSend()}
-            placeholder="Tanya info atau perintahkan AI..."
-            className="flex-1 bg-background"
-            disabled={isLoading}
-          />
-          
-          <Button 
-            onClick={() => handleSend()} 
-            disabled={(!input.trim() && !imagePreview) || isLoading}
-            size="icon"
-            className="shrink-0 bg-cartoon-pink"
-            aria-label="Kirim"
-          >
-            <Send className="h-5 w-5" strokeWidth={2.5} />
-          </Button>
-        </div>
-      </div>
+  const suggestions = (
+    <div className="flex flex-col items-start gap-2">
+      {SUGGESTIONS.map((text) => (
+        <button
+          key={text}
+          type="button"
+          disabled={isLoading}
+          onClick={() => handleSend(text)}
+          className="text-left leading-tight text-signal hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        >
+          &gt; {text}
+        </button>
+      ))}
     </div>
+  );
 
-    {/* Desktop side panel */}
-    <aside className="hidden flex-col gap-5 lg:flex">
-      <section className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-        <h2 className="font-display text-xl font-semibold">Coba tanya</h2>
-        {SUGGESTIONS.map((s) => (
-          <button
-            key={s.text}
-            type="button"
-            disabled={isLoading}
-            onClick={() => handleSend(s.text)}
-            className="rounded-2xl border-2.5 border-ink px-3.5 py-3 text-left text-sm font-black text-ink shadow-cartoon-sm transition-transform active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:opacity-60"
-            style={{ background: s.color }}
+  return (
+    // Tinggi tetap supaya hanya obrolan yang bergulir dan kolom ketik selalu di bawah
+    <div className="flex h-[calc(100dvh-120px)] flex-col lg:h-[calc(100dvh-72px)]">
+      <PageHeader
+        title="Tanya Koin"
+        description="Koin membaca datamu untuk menjawab."
+        action={
+          <Button variant="secondary" size="sm" onClick={clearHistory}>
+            Chat baru
+          </Button>
+        }
+      />
+
+      <div className="mt-4 grid min-h-0 flex-1 gap-x-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="flex min-h-0 min-w-0 flex-col">
+          <div ref={chatRef} className="-mx-1 min-h-0 flex-1 space-y-5 overflow-y-auto px-2 py-2">
+            {messages.map((msg, i) =>
+              msg.role === "user" ? (
+                <div key={i} className="ml-auto w-fit max-w-[85%] bg-primary px-3 py-2 normal-case leading-tight text-ink shadow-frame">
+                  {msg.image && (
+                    // eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna
+                    <img src={msg.image} alt="Foto yang kamu kirim" className="mb-2 max-h-48 object-cover" />
+                  )}
+                  {msg.content && <p className="whitespace-pre-wrap">{msg.content}</p>}
+                </div>
+              ) : (
+                <div key={i} className="flex max-w-[95%] items-end gap-3">
+                  <Mascot size={36} motion="blink" className="mb-1 shrink-0" />
+                  <div className="min-w-0">
+                    <DialogBox className="normal-case leading-[1.1]">
+                      <span className="whitespace-pre-wrap">{msg.content}</span>
+                    </DialogBox>
+                    {msg.action && msg.action !== "answer" && (
+                      <p className={cn("mt-2 text-sm", msg.action === "error" ? "text-expense" : "text-income")}>
+                        {msg.action === "error" ? "! Gagal menjalankan perintah" : "> Data sudah diperbarui"}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )
+            )}
+            {isLoading && (
+              <div className="flex items-end gap-3" role="status" aria-label="Koin sedang berpikir">
+                <Mascot size={36} motion="blink" className="mb-1 shrink-0 motion-safe:animate-koin-hop" />
+                <DialogBox>…</DialogBox>
+              </div>
+            )}
+            {messages.length <= 1 && !isLoading && <div className="pt-1 lg:hidden">{suggestions}</div>}
+          </div>
+
+          {imagePreview && (
+            <div className="flex items-center gap-3 pt-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- data URL dari pengguna */}
+              <img src={imagePreview} alt="Foto yang akan dikirim" className="h-14 w-14 object-cover" />
+              <button type="button" onClick={() => setImagePreview(null)} className="flex items-center gap-2 text-sm text-expense">
+                <PixelIcon name="close" className="w-3" /> Hapus foto
+              </button>
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="flex items-center gap-2.5 pb-1 pt-4"
           >
-            {s.text}
-          </button>
-        ))}
-      </section>
-      <section className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-        <h2 className="font-display text-xl font-semibold">Yang Koin baca</h2>
-        <p className="text-[13px] font-bold text-muted-foreground">Koin cuma membaca datamu sendiri untuk menjawab.</p>
-        <div className="flex flex-wrap gap-1.5">
-          {CONTEXT_SOURCES.map((src) => (
-            <span key={src} className="rounded-full border-2 border-line bg-background px-3 py-1 text-xs font-black">
-              {src}
-            </span>
-          ))}
+            <input type="file" accept="image/*" ref={fileInputRef} className="hidden" onChange={handleFileChange} />
+            <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={isLoading} className="shrink-0 px-3">
+              Foto
+            </Button>
+            <div className="terminal-field flex h-[46px] min-w-0 flex-1 items-center px-2.5 text-lg leading-none">
+              <span aria-hidden="true" className="text-cartoon-sky">
+                &gt;
+              </span>
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="tanya atau suruh Koin"
+                aria-label="Pesan untuk Koin"
+                autoComplete="off"
+                className="h-full min-w-0 flex-1 bg-transparent pl-1.5 text-cream outline-none placeholder:text-cream/45"
+                disabled={isLoading}
+              />
+            </div>
+            <Button type="submit" disabled={(!input.trim() && !imagePreview) || isLoading} className="shrink-0 px-3">
+              Enter
+            </Button>
+          </form>
         </div>
-      </section>
-    </aside>
+
+        <aside className="hidden flex-col gap-8 lg:flex">
+          <section>
+            <PixelLabel tone="yellow">Coba tanya</PixelLabel>
+            <div className="mt-2.5">{suggestions}</div>
+          </section>
+          <section>
+            <PixelLabel tone="sky">Yang Koin baca</PixelLabel>
+            <ul className="mt-1.5 text-muted-foreground">
+              {CONTEXT_SOURCES.map((src) => (
+                <li key={src}>&gt; {src}</li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

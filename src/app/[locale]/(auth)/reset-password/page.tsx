@@ -7,9 +7,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resetPasswordSchema, type ResetPasswordFormData } from "@/lib/validators/auth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Lock, Eye, EyeOff } from "lucide-react";
+import { PasswordInput } from "@/components/ui/password-input";
+import { FormField, FormMessage } from "@/components/common/FormField";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 type LinkStatus = "verifying" | "valid" | "invalid";
@@ -18,7 +17,6 @@ export default function ResetPasswordPage() {
   const router = useRouter();
   const t = useTranslations("auth.resetPassword");
   const [status, setStatus] = useState<LinkStatus>("verifying");
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -81,9 +79,9 @@ export default function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="space-y-1.5">
-        <h1 className="font-display text-[32px] font-bold leading-tight text-foreground">{t("title")}</h1>
-        <p className="font-bold text-muted-foreground">{t("subtitle")}</p>
+      <div>
+        <h1 className="font-pixel text-[13px] leading-relaxed text-gold">{t("title")}</h1>
+        <p className="mt-0.5 normal-case text-muted-foreground">{t("subtitle")}</p>
       </div>
 
       {status === "verifying" && (
@@ -94,9 +92,7 @@ export default function ResetPasswordPage() {
 
       {status === "invalid" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border-2.5 border-destructive bg-destructive/10 p-3 text-sm font-bold text-destructive" role="alert">
-            {t("invalidLink")}
-          </div>
+          <FormMessage tone="error">{t("invalidLink")}</FormMessage>
           <Button asChild className="w-full" size="lg">
             <Link href="/forgot-password">{t("requestNewLink")}</Link>
           </Button>
@@ -104,65 +100,34 @@ export default function ResetPasswordPage() {
       )}
 
       {status === "valid" && success && (
-        <div className="rounded-2xl border-2.5 border-income bg-income/10 p-3 text-sm font-bold text-income" role="alert">
-          {t("success")}
-        </div>
+        <FormMessage tone="success">{t("success")}</FormMessage>
       )}
 
       {status === "valid" && !success && (
         <>
           {/* Error message */}
           {errors.root && (
-            <div className="rounded-2xl border-2.5 border-destructive bg-destructive/10 p-3 text-sm font-bold text-destructive" role="alert">
-              {errors.root.message}
-            </div>
+            <FormMessage tone="error">{errors.root.message}</FormMessage>
           )}
 
           {/* Form */}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            {/* New Password */}
-            <div>
-              <Label htmlFor="password">{t("passwordLabel")}</Label>
-              <div className="relative mt-1.5">
-                <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" strokeWidth={2.5} />
-                <Input
-                  {...register("password")}
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  className="pl-10 pr-10"
-                  disabled={isLoading}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-              {errors.password && <p className="mt-1 text-sm text-destructive">{errors.password.message}</p>}
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <Label htmlFor="confirm_password">{t("confirmLabel")}</Label>
-              <div className="relative mt-1.5">
-                <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" strokeWidth={2.5} />
-                <Input
-                  {...register("confirm_password")}
-                  id="confirm_password"
-                  type={showPassword ? "text" : "password"}
-                  className="pl-10"
-                  disabled={isLoading}
-                  autoComplete="new-password"
-                />
-              </div>
-              {errors.confirm_password && (
-                <p className="mt-1 text-sm text-destructive">{errors.confirm_password.message}</p>
-              )}
-            </div>
+        <FormField label={t("passwordLabel")} htmlFor="password" error={errors.password?.message}>
+          <PasswordInput
+            {...register("password")}
+            id="password"
+            disabled={isLoading}
+            autoComplete="new-password"
+          />
+        </FormField>
+        <FormField label={t("confirmLabel")} htmlFor="confirm_password" error={errors.confirm_password?.message}>
+          <PasswordInput
+            {...register("confirm_password")}
+            id="confirm_password"
+            disabled={isLoading}
+            autoComplete="new-password"
+          />
+        </FormField>
 
             {/* Submit */}
             <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
@@ -173,8 +138,8 @@ export default function ResetPasswordPage() {
       )}
 
       {/* Back to login */}
-      <p className="text-center text-sm font-bold text-muted-foreground">
-        <Link href="/login" className="font-black text-foreground underline decoration-primary decoration-[3px] underline-offset-4">
+      <p className="text-center text-sm normal-case text-muted-foreground">
+        <Link href="/login" className="text-signal">
           {t("backToLogin")}
         </Link>
       </p>

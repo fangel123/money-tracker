@@ -10,9 +10,5 @@ export default async function AIAdvisorPage({ params: { locale } }: { params: { 
     redirect(`/${locale}/login`);
   }
 
-  return (
-    <div className="space-y-5 pb-4">
-      <AIAdvisorContent user={user} />
-    </div>
-  );
+  return <AIAdvisorContent />;
 }

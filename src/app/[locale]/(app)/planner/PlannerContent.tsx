@@ -4,17 +4,22 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
-import { LiveMascot } from "@/components/common/LiveMascot";
 import { MascotBubble } from "@/components/common/MascotBubble";
-import { CheckSquare, Plus, Trash2, CheckCircle2, ChevronRight, Activity, MoreVertical, Edit, Copy } from "lucide-react";
-import { CartoonBar } from "@/components/common/HeroCard";
+import { EmptyState } from "@/components/common/EmptyState";
+import { HpBar, HpRow } from "@/components/common/HpBar";
+import { LogRow } from "@/components/common/LogRow";
+import { Panel, PixelLabel, type LabelTone } from "@/components/common/Panel";
+import { PillTabs } from "@/components/common/PillTabs";
+import { PixelIcon } from "@/components/common/pixel";
+import { RowMenu } from "@/components/common/RowMenu";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { createPlanner, createPlannerItem, realizePlannerItem, unrealizePlannerItem, updatePlannerItem, deletePlannerItem, updatePlanner, deletePlanner, carryOverUnpaidItems } from "./actions";
 
 const INDONESIAN_MONTHS = [
@@ -39,11 +44,9 @@ function guessNextMonthTitle(currentTitle: string): string {
   return `${currentTitle} (Lanjutan)`;
 }
 
-const GROUP_COLORS: Record<string, string> = { income: "#7ef0c8", wajib: "#b49cff", tabungan: "#5ad1ff", kebutuhan: "#ff9f43" };
-
 export function PlannerContent({ user, initialPlanners, initialItems, accounts, categories }: any) {
   const [activeTab, setActiveTab] = useState(initialPlanners[0]?.id || "new");
-  // Bayar/batal membuat atau menghapus transaksi — cache halaman lain (Transaksi, Dashboard, Akun) perlu disegarkan
+  // Bayar/batal membuat atau menghapus transaksi, cache halaman lain (Transaksi, Dashboard, Akun) perlu disegarkan
   const queryClient = useQueryClient();
   
   // Modals state
@@ -83,7 +86,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       setTabTitle("");
       setDuplicateFromId("none");
     } catch (e) {
-      alert("Error adding planner");
+      toast.error("Gagal membuat rencana");
     } finally {
       setIsSubmitting(false);
     }
@@ -96,7 +99,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       setActiveTab(remainingPlanners[0]?.id || "new");
       setIsDeletePlannerOpen(false);
     } catch (e) {
-      alert("Error deleting planner");
+      toast.error("Gagal menghapus rencana");
     }
   };
 
@@ -111,7 +114,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       await updatePlanner(activeTab, editTabTitle);
       setIsEditTabOpen(false);
     } catch (e) {
-      alert("Error updating planner");
+      toast.error("Gagal mengubah nama rencana");
     } finally {
       setIsSubmitting(false);
     }
@@ -141,7 +144,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       setActiveTab(result.planner.id);
       setIsCarryOverOpen(false);
     } catch (e: any) {
-      alert(e.message || "Gagal melanjutkan ke bulan berikutnya");
+      toast.error(e.message || "Gagal melanjutkan ke bulan berikutnya");
     } finally {
       setIsSubmitting(false);
     }
@@ -155,10 +158,10 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       queryClient.invalidateQueries();
       if (!result.deletedTransaction) {
         // Item lama yang dibayar sebelum fitur tautan ada: transaksinya tidak diketahui, jadi tidak bisa dihapus otomatis
-        alert("Status lunas dibatalkan, tapi transaksi lamanya tidak ikut terhapus (item ini dibayar sebelum fitur tautan ada). Kalau perlu, hapus manual di halaman Transaksi supaya saldo kembali.");
+        toast.warning("Status lunas dibatalkan, tapi transaksi lamanya tidak ikut terhapus (item ini dibayar sebelum fitur tautan ada). Kalau perlu, hapus manual di halaman Transaksi supaya saldo kembali.");
       }
     } catch(e: any) {
-      alert(e?.message || "Gagal membatalkan realisasi");
+      toast.error(e?.message || "Gagal membatalkan realisasi");
     } finally {
       setIsSubmitting(false);
     }
@@ -182,7 +185,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       await updatePlannerItem(selectedItem.id, itemData.name, Number(itemData.amount));
       setIsEditItemOpen(false);
     } catch(e) {
-      alert("Gagal mengupdate item");
+      toast.error("Gagal mengupdate item");
     } finally {
       setIsSubmitting(false);
     }
@@ -196,7 +199,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       setIsAddItemOpen(false);
       setItemData({ name: "", amount: "", type: "expense", tag: "" });
     } catch (e) {
-      alert("Error adding item");
+      toast.error("Gagal menambah item");
     } finally {
       setIsSubmitting(false);
     }
@@ -218,7 +221,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       setIsPayOpen(false);
       queryClient.invalidateQueries();
     } catch (e: any) {
-      alert(e.message);
+      toast.error(e.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -231,100 +234,96 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
       await deletePlannerItem(itemToDelete.id);
       setItemToDelete(null);
     } catch (e: any) {
-      alert("Gagal menghapus: " + e.message);
+      toast.error("Gagal menghapus: " + e.message);
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const renderGroup = (catName: string, catKey: string, type: string) => {
+  const isDone = (item: any) => Boolean(item.status_tag?.includes("lunas") || item.status_tag?.includes("diterima"));
+
+  const openPay = (item: any) => {
+    setSelectedItem(item);
+    setPayData({ accountId: "", categoryId: "", toAccountId: "" });
+    setPayAsTransfer(false);
+    setIsPayOpen(true);
+  };
+
+  const renderGroup = (title: string, catKey: string, type: "income" | "expense", tone: LabelTone) => {
     const items = activeItems.filter((i: any) => i.category === catKey);
     const subtotal = items.reduce((sum: number, i: any) => sum + Number(i.amount), 0);
-    const isExpense = type === 'expense';
+    const sign = type === "expense" ? "−" : "+";
 
     return (
-      <div>
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase text-muted-foreground">
-            <span className="h-3.5 w-3.5 rounded-none border-2 border-ink" style={{ background: GROUP_COLORS[catKey] }} />
-            {catName}
-          </h2>
-          <button
-            onClick={() => { setActiveCategory(catKey); setItemData({...itemData, type}); setIsAddItemOpen(true); }}
-            className="flex h-8 items-center gap-1 rounded-full border-2.5 border-line bg-card px-3 text-xs font-black shadow-cartoon-sm active:translate-y-px"
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Tambah
-          </button>
+      <section className="min-w-0">
+        <div className="flex items-baseline justify-between gap-3">
+          <PixelLabel tone={tone}>{title}</PixelLabel>
+          <span className="shrink-0 text-sm text-muted-foreground">
+            {sign}
+            {formatCurrency(subtotal)}
+          </span>
         </div>
-        <div className="overflow-hidden rounded-cartoon border-3 border-line bg-card shadow-cartoon divide-y-2 divide-dashed divide-divider">
+        <ul className="mt-2 flex flex-col gap-1.5">
           {items.map((item: any) => {
-            const isLunas = item.status_tag?.includes("lunas") || item.status_tag?.includes("diterima");
+            const done = isDone(item);
             return (
-              <div key={item.id} className={cn("group flex flex-col justify-center px-4 py-3 transition-colors hover:bg-background", isLunas && "bg-cartoon-lime/10")}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className={cn("text-sm font-black", isLunas && "line-through opacity-60")}>{item.name}</span>
-                    {item.status_tag && (
-                      <span className={cn("rounded-full border-2 border-ink px-2 py-0.5 text-[10px] font-black text-ink", isLunas ? "bg-cartoon-lime" : "bg-cartoon-pink")}>
-                        {item.status_tag}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={cn("text-sm font-black", isLunas ? "text-muted-foreground line-through" : (item.type === 'expense' ? "text-expense" : "text-income"))}>
-                      {item.type === 'expense' ? "-" : "+"}{formatCurrency(item.amount)}
+              <li key={item.id} className="flex items-start gap-2.5">
+                <button
+                  type="button"
+                  aria-pressed={done}
+                  aria-label={done ? `Batalkan ${item.name}` : `${item.type === "expense" ? "Bayar" : "Terima"} ${item.name}`}
+                  title={done ? "Batalkan" : item.type === "expense" ? "Bayar" : "Terima"}
+                  disabled={isSubmitting}
+                  onClick={() => (done ? handleUnrealize(item) : openPay(item))}
+                  className={cn(
+                    "mt-1 flex h-7 w-7 shrink-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    done ? "bg-primary text-ink" : "bg-segment hover:brightness-125"
+                  )}
+                >
+                  {done && <PixelIcon name="check" className="w-4" />}
+                </button>
+                <div className="min-w-0 flex-1 py-1 leading-tight">
+                  <div className={cn("flex items-baseline justify-between gap-3", done && "text-muted-foreground")}>
+                    <span className="min-w-0 truncate">{item.name}</span>
+                    <span className={cn("shrink-0", !done && (item.type === "expense" ? "text-expense" : "text-income"))}>
+                      {item.type === "expense" ? "−" : "+"}
+                      {formatCurrency(item.amount)}
                     </span>
-                    {!isLunas ? (
-                      <Button 
-                        size="sm" 
-                        variant="secondary"
-                        className="h-8 rounded-xl bg-cartoon-yellow px-2.5 text-xs text-ink" 
-                        onClick={() => { setSelectedItem(item); setPayData({ accountId: "", categoryId: "", toAccountId: "" }); setPayAsTransfer(false); setIsPayOpen(true); }}
-                      >
-                        <CheckSquare className="h-3 w-3 mr-1" /> {item.type === 'expense' ? "Bayar" : "Terima"}
-                      </Button>
-                    ) : (
-                      <Button 
-                        size="sm" 
-                        variant="ghost"
-                        className="h-8 rounded-xl px-2.5 text-xs font-black text-muted-foreground hover:text-foreground" 
-                        onClick={() => handleUnrealize(item)}
-                        disabled={isSubmitting}
-                      >
-                        Batal
-                      </Button>
-                    )}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-line bg-background outline-none lg:opacity-0 lg:group-hover:opacity-100" aria-label="Aksi">
-                          <MoreVertical className="h-4 w-4" strokeWidth={3} />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="rounded-xl border-line shadow-xl w-36 p-1.5">
-                        <DropdownMenuItem onClick={() => openEditItemModal(item)} className="cursor-pointer rounded-lg text-xs">
-                          <Edit className="h-3 w-3 mr-2" /> Edit Item
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setItemToDelete(item)} className="cursor-pointer rounded-lg text-xs text-destructive focus:text-destructive focus:bg-destructive/10">
-                          <Trash2 className="h-3 w-3 mr-2" /> Hapus
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
+                  {item.status_tag && <p className={cn("text-xs", done ? "text-income" : "text-gold")}>{item.status_tag}</p>}
                 </div>
-              </div>
+                <div className="pt-1">
+                  <RowMenu label={`Aksi untuk ${item.name}`}>
+                    <DropdownMenuItem onClick={() => (done ? handleUnrealize(item) : openPay(item))}>
+                      {done ? "Batalkan" : item.type === "expense" ? "Bayar" : "Terima"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => openEditItemModal(item)}>Ubah</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive">
+                      Hapus
+                    </DropdownMenuItem>
+                  </RowMenu>
+                </div>
+              </li>
             );
           })}
-          {items.length === 0 && (
-             <div className="p-4 text-center text-sm text-muted-foreground">Belum ada data</div>
-          )}
-          <div className="flex items-center justify-between bg-background px-4 py-3">
-            <span className="text-sm font-black">Subtotal {catName}</span>
-            <span className={cn("text-sm font-black", isExpense ? "text-expense" : "text-income")}>
-              {isExpense ? "-" : "+"}{formatCurrency(subtotal)}
-            </span>
-          </div>
-        </div>
-      </div>
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory(catKey);
+                setItemData({ ...itemData, type });
+                setIsAddItemOpen(true);
+              }}
+              className="flex min-h-[36px] items-center gap-2.5 text-signal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center bg-segment leading-none">
+                +
+              </span>
+              Tambah
+            </button>
+          </li>
+        </ul>
+      </section>
     );
   };
 
@@ -332,16 +331,20 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
   const totalExpense = activeItems.filter((i:any) => i.type === 'expense').reduce((s:number, i:any) => s + Number(i.amount), 0);
   const sisa = totalIncome - totalExpense;
   const doneCount = activeItems.length - unpaidCount;
-  const compact = (n: number) =>
-    n >= 1_000_000 ? `Rp ${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt` : formatCurrency(n);
   const breakdown = [
     { key: "wajib", label: "Wajib" },
-    { key: "tabungan", label: "Tabungan & Investasi" },
-    { key: "kebutuhan", label: "Kebutuhan Pribadi" },
+    { key: "tabungan", label: "Tabungan" },
+    { key: "kebutuhan", label: "Pribadi" },
   ].map((g) => {
     const amount = activeItems.filter((i: any) => i.category === g.key).reduce((sum: number, i: any) => sum + Number(i.amount), 0);
     return { ...g, amount, percent: totalIncome > 0 ? Math.round((amount / totalIncome) * 100) : 0 };
   });
+
+  const openNewTab = () => {
+    setTabTitle("");
+    setDuplicateFromId("none");
+    setIsAddTabOpen(true);
+  };
 
   const openDuplicateModal = () => {
     if (!activePlanner) return;
@@ -350,171 +353,115 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
     setIsAddTabOpen(true);
   };
 
+  const donePercent = activeItems.length ? (doneCount / activeItems.length) * 100 : 0;
+
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader title="Rencana Bulanan" description="Proyeksi & realisasi bulanan dalam 1 klik" />
-
-      <MascotBubble
-        mood="happy"
-        size={64}
-        className="lg:max-w-3xl"
-        lines={[
-          "Rencanakan dulu, baru belanja.",
-          "Tandai item yang sudah dibayar, nanti langsung tercatat jadi transaksi.",
-        ]}
-      />
-
-      {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        {initialPlanners.map((p: any) => (
-          <button
-            key={p.id}
-            onClick={() => setActiveTab(p.id)}
-            className={cn(
-              "h-10 shrink-0 whitespace-nowrap rounded-full border-2.5 border-line px-4 text-sm font-black transition-all",
-              activeTab === p.id ? "bg-cartoon-lilac text-ink shadow-cartoon-sm" : "bg-card hover:bg-accent"
-            )}
-          >
-            {p.title}
-          </button>
-        ))}
-        <button onClick={() => { setTabTitle(""); setDuplicateFromId("none"); setIsAddTabOpen(true); }} className="flex h-10 shrink-0 items-center gap-1 rounded-full border-2.5 border-dashed border-line px-4 text-sm font-black hover:bg-accent">
-          <Plus className="h-4 w-4" strokeWidth={3} /> Bulan Baru
-        </button>
-      </div>
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="Rencana" description="Ketuk kotaknya kalau sudah dibayar, nanti langsung tercatat." />
 
       {!activePlanner ? (
-        <div className="flex flex-col items-center justify-center rounded-cartoon border-3 border-line bg-card py-14 text-center shadow-cartoon animate-in fade-in">
-          <LiveMascot size={80} mood="sleepy" className="mb-3" />
-          <h2 className="font-display text-xl font-semibold">Belum ada Rencana</h2>
-          <p className="text-muted-foreground text-sm mt-2 max-w-sm mx-auto">
-            Buat tab bulan baru untuk mulai merencanakan pengeluaran Anda.
-          </p>
-        </div>
+        <EmptyState className="flex-1" titleKey="planner.empty.title" descriptionKey="planner.empty.description" actionKey="planner.empty.action" onAction={openNewTab} />
       ) : (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5 lg:space-y-0">
-          <div className="min-w-0 space-y-6">
-          
-          {/* Header & Options */}
-          <div className="flex items-center justify-between rounded-cartoon border-3 border-line bg-card px-5 py-3.5 shadow-cartoon">
-            <h2 className="font-display text-xl font-semibold">Rencana {activePlanner.title}</h2>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-10 w-10 rounded-xl" aria-label="Opsi bulan">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2 border-line shadow-xl">
-                <DropdownMenuItem onClick={openCarryOverModal} className="cursor-pointer">
-                  <ChevronRight className="h-4 w-4 mr-2" /> Lanjutkan ke Bulan Berikutnya
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={openEditModal} className="rounded-xl cursor-pointer">
-                  <Edit className="h-4 w-4 mr-2" /> Ubah Nama Bulan
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDeleteTab} className="rounded-xl cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10">
-                  <Trash2 className="h-4 w-4 mr-2" /> Hapus Bulan Ini
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+        <>
+          <div className="mt-5 flex gap-2">
+            <PillTabs
+              className="min-w-0"
+              label="Rencana"
+              value={activeTab}
+              onChange={setActiveTab}
+              options={initialPlanners.map((p: any) => ({ value: p.id, label: p.title }))}
+            />
+            <button
+              type="button"
+              onClick={openNewTab}
+              aria-label="Bulan baru"
+              className="h-10 shrink-0 bg-segment px-3.5 font-pixel text-[10px] leading-none text-signal hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              +
+            </button>
           </div>
 
-          {/* Summaries (mobile) */}
-          <div className="grid grid-cols-3 gap-3 lg:hidden">
-            {[
-              { label: "Pemasukan", value: formatCurrency(totalIncome), color: "#7ef0c8" },
-              { label: "Pengeluaran", value: formatCurrency(totalExpense), color: "#ff6fa1" },
-              { label: "Sisa proyeksi", value: `${sisa >= 0 ? "+" : ""}${formatCurrency(sisa)}`, color: sisa >= 0 ? "#ffd23f" : "#ff4f6d" },
-            ].map((card) => (
-              <div key={card.label} className="min-w-0 rounded-none border-3 border-line p-3.5 text-ink shadow-cartoon lg:p-5" style={{ background: card.color }}>
-                <p className="truncate font-pixel text-[7px] uppercase lg:text-[9px]">{card.label}</p>
-                <p className="mt-1 break-words font-display text-[15px] font-bold leading-tight sm:text-lg lg:text-[28px]">{card.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid gap-5 2xl:grid-cols-2">
-          {renderGroup("Pemasukan", "income", "income")}
-          {renderGroup("Wajib — Prioritas", "wajib", "expense")}
-          {renderGroup("Tabungan & Investasi", "tabungan", "expense")}
-          {renderGroup("Kebutuhan Pribadi", "kebutuhan", "expense")}
-          </div>
-          </div>
-
-          {/* Desktop side panel */}
-          <aside className="sticky top-6 hidden flex-col gap-4 lg:flex">
-            <section className="rounded-cartoon border-3 border-line bg-cartoon-lilac p-5 text-ink shadow-cartoon-lg">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="min-w-0">
-                  <p className="font-pixel text-[8px] uppercase">Rencana masuk</p>
-                  <p className="mt-1.5 truncate font-display text-[26px] font-bold leading-none">{compact(totalIncome)}</p>
+          <div className="mt-6 grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+              <Panel hero tone="green" label={activePlanner.title} right={`${doneCount}/${activeItems.length} beres`}>
+                <HpBar size="lg" percent={donePercent} label={`${doneCount} dari ${activeItems.length} beres`} className="mt-2.5" />
+                <div className="mt-2">
+                  <LogRow className="py-0.5" name="Masuk" value={`+${formatCurrency(totalIncome)}`} valueClassName="text-income" />
+                  <LogRow className="py-0.5" name="Keluar" value={`−${formatCurrency(totalExpense)}`} valueClassName="text-expense" />
+                  <LogRow
+                    className="py-0.5"
+                    name="Sisa rencana"
+                    value={`${sisa < 0 ? "−" : ""}${formatCurrency(Math.abs(sisa))}`}
+                    valueClassName={sisa < 0 ? "text-expense" : "text-gold"}
+                  />
                 </div>
-                <div className="min-w-0">
-                  <p className="font-pixel text-[8px] uppercase">Rencana keluar</p>
-                  <p className="mt-1.5 truncate font-display text-[26px] font-bold leading-none">{compact(totalExpense)}</p>
-                </div>
-              </div>
-              <p className="mt-3 text-[13px] font-extrabold">
-                Sisa proyeksi {sisa >= 0 ? "+" : ""}
-                {formatCurrency(sisa)}
-              </p>
-              <div className="mt-3 flex items-center gap-2.5">
-                <CartoonBar
-                  percent={activeItems.length ? (doneCount / activeItems.length) * 100 : 0}
-                  color="#5ce07a"
-                  className="h-4"
-                />
-                <span className="shrink-0 text-[13px] font-black">
-                  {doneCount}/{activeItems.length} beres
-                </span>
-              </div>
-            </section>
+              </Panel>
 
-            <section className="flex flex-col gap-3.5 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-              <h2 className="font-display text-xl font-semibold">Per jenis</h2>
-              {breakdown.map((g) => (
-                <div key={g.key} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-sm font-black">
-                    <span>{g.label}</span>
-                    <span>
-                      {formatCurrency(g.amount)} · {g.percent}%
-                    </span>
-                  </div>
-                  <CartoonBar percent={g.percent} color={GROUP_COLORS[g.key]} className="h-4" />
-                </div>
-              ))}
-              <p className="text-[13px] font-extrabold text-muted-foreground">
-                {sisa >= 0 ? `Sisa tak teralokasi ${formatCurrency(sisa)}` : `Kelebihan rencana ${formatCurrency(-sisa)}`}
-              </p>
-            </section>
+              <MascotBubble
+                mood={sisa < 0 ? "worried" : unpaidCount === 0 && activeItems.length > 0 ? "celebrate" : "happy"}
+                lines={[
+                  sisa < 0
+                    ? `Rencananya kelebihan ${formatCurrency(-sisa)} dari pemasukan. Kurangi dulu, ya.`
+                    : unpaidCount === 0 && activeItems.length > 0
+                      ? "Semua beres bulan ini. Mantap!"
+                      : `${unpaidCount} item belum beres.`,
+                  "Rencanakan dulu, baru belanja.",
+                ]}
+              />
 
-            <Button variant="outline" size="lg" onClick={openDuplicateModal}>
-              <Copy className="mr-2 h-4 w-4" strokeWidth={3} /> Duplikat ke bulan baru
-            </Button>
+              {totalIncome > 0 && (
+                <section className="hidden flex-col gap-3.5 lg:flex">
+                  <PixelLabel tone="yellow">Porsi dari pemasukan</PixelLabel>
+                  {breakdown.map((g) => (
+                    <HpRow key={g.key} name={g.label} value={`${g.percent}%`} percent={g.percent} tone="sky" barLabel={`${g.label} ${g.percent} persen`} />
+                  ))}
+                </section>
+              )}
+            </div>
+
+            <div className="grid min-w-0 gap-x-10 gap-y-7 lg:col-start-1 lg:row-start-1 2xl:grid-cols-2">
+              {renderGroup("Pemasukan", "income", "income", "green")}
+              {renderGroup("Wajib dulu", "wajib", "expense", "pink")}
+              {renderGroup("Tabungan & investasi", "tabungan", "expense", "sky")}
+              {renderGroup("Kebutuhan pribadi", "kebutuhan", "expense", "yellow")}
+            </div>
+          </div>
+
+          <div className="mt-auto grid grid-cols-2 gap-2.5 pt-8 lg:flex">
             {unpaidCount > 0 && (
-              <Button size="lg" className="bg-cartoon-yellow text-ink hover:bg-cartoon-yellow" onClick={openCarryOverModal}>
-                Bawa {unpaidCount} item belum beres <ChevronRight className="ml-1 h-4 w-4" strokeWidth={3} />
+              <Button variant="yellow" className="col-span-2" onClick={openCarryOverModal}>
+                Bawa {unpaidCount} item ke bulan depan
               </Button>
             )}
-          </aside>
+            <Button variant="secondary" onClick={openDuplicateModal}>
+              Duplikat
+            </Button>
+            <Button variant="secondary" onClick={openEditModal}>
+              Ubah nama
+            </Button>
+            <Button variant="destructive" className="col-span-2" onClick={handleDeleteTab}>
+              Hapus bulan ini
+            </Button>
           </div>
+        </>
+      )}
 
       {/* MODAL EDIT ITEM */}
       <Dialog open={isEditItemOpen} onOpenChange={setIsEditItemOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Item Rencana</DialogTitle>
+            <DialogTitle>Ubah item</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleEditItemSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label>Nama Item</Label>
-              <Input required value={itemData.name} onChange={e => setItemData({...itemData, name: e.target.value})} className="rounded-xl h-11 border-line" />
+              <Input required value={itemData.name} onChange={e => setItemData({...itemData, name: e.target.value})} />
             </div>
             <div className="space-y-2">
-              <Label>Jumlah (Rp)</Label>
-              <Input type="number" required value={itemData.amount} onChange={e => setItemData({...itemData, amount: e.target.value})} className="rounded-xl h-11 border-line" />
+              <Label>Jumlah</Label>
+              <Input type="number" required value={itemData.amount} onChange={e => setItemData({...itemData, amount: e.target.value})} />
             </div>
-            <Button type="submit" className="w-full rounded-full h-11" disabled={isSubmitting}>Simpan Perubahan</Button>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>Simpan</Button>
           </form>
         </DialogContent>
       </Dialog>
@@ -529,58 +476,54 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteTab} className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90">Hapus Permanen</AlertDialogAction>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteTab}>Hapus Permanen</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-          
-        </div>
-      )}
-
       {/* MODAL ADD TAB */}
       <Dialog open={isAddTabOpen} onOpenChange={setIsAddTabOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Buat Rencana Baru</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddTab} className="space-y-4">
             <div className="space-y-2">
               <Label>Nama Bulan / Rencana</Label>
-              <Input placeholder="Contoh: Oktober 2026" className="rounded-xl h-11 border-line" required value={tabTitle} onChange={e => setTabTitle(e.target.value)} />
+              <Input placeholder="Contoh: Oktober 2026" required value={tabTitle} onChange={e => setTabTitle(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label>Duplikat Item Dari</Label>
               <Select value={duplicateFromId} onValueChange={setDuplicateFromId}>
-                <SelectTrigger className="rounded-xl h-11 border-line bg-secondary/20">
+                <SelectTrigger>
                   <SelectValue placeholder="Pilih rencana..." />
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl border-line">
-                  <SelectItem value="none" className="rounded-xl">Mulai Kosong</SelectItem>
+                <SelectContent>
+                  <SelectItem value="none">Mulai Kosong</SelectItem>
                   {initialPlanners.map((p: any) => (
-                    <SelectItem key={p.id} value={p.id} className="rounded-xl">{p.title}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground mt-1">Item akan disalin, namun status 'Lunas' akan direset.</p>
+              <p className="text-sm normal-case text-muted-foreground">Item akan disalin, namun status “Lunas” akan direset.</p>
             </div>
-            <Button type="submit" className="w-full rounded-full h-11" disabled={isSubmitting}>Simpan Rencana</Button>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>Simpan</Button>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* MODAL LANJUTKAN KE BULAN BERIKUTNYA */}
       <Dialog open={isCarryOverOpen} onOpenChange={setIsCarryOverOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Lanjutkan ke Bulan Berikutnya</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCarryOver} className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm normal-case text-muted-foreground">
               {unpaidCount > 0
                 ? `${unpaidCount} item yang belum lunas akan dibawa ke rencana baru ini. Item yang sudah lunas tidak akan ikut.`
-                : "Semua item bulan ini sudah lunas — rencana baru akan dibuat kosong."}
+                : "Semua item bulan ini sudah lunas, rencana baru akan dibuat kosong."}
             </p>
             <div className="space-y-2">
               <Label>Nama Bulan Baru</Label>
@@ -588,10 +531,10 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
                 required
                 value={carryOverTitle}
                 onChange={(e) => setCarryOverTitle(e.target.value)}
-                className="rounded-xl h-11 border-line"
+               
               />
             </div>
-            <Button type="submit" className="w-full rounded-full h-11" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? "Memproses..." : "Lanjutkan"}
             </Button>
           </form>
@@ -600,23 +543,23 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
 
       {/* MODAL EDIT TAB */}
       <Dialog open={isEditTabOpen} onOpenChange={setIsEditTabOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon p-6 border-line shadow-2xl">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Ubah Nama Rencana</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleEditTab} className="space-y-4">
             <div className="space-y-2">
               <Label>Nama Bulan / Rencana</Label>
-              <Input placeholder="Contoh: Oktober 2026" className="rounded-xl h-11 border-line" required value={editTabTitle} onChange={e => setEditTabTitle(e.target.value)} />
+              <Input placeholder="Contoh: Oktober 2026" required value={editTabTitle} onChange={e => setEditTabTitle(e.target.value)} />
             </div>
-            <Button type="submit" className="w-full rounded-full h-11" disabled={isSubmitting}>Simpan Perubahan</Button>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>Simpan</Button>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* MODAL ADD ITEM */}
       <Dialog open={isAddItemOpen} onOpenChange={setIsAddItemOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Tambah Item ke Rencana</DialogTitle>
           </DialogHeader>
@@ -626,40 +569,36 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
               <Input placeholder="Contoh: Uang Dapur" required value={itemData.name} onChange={e => setItemData({...itemData, name: e.target.value})} />
             </div>
             <div className="space-y-2">
-              <Label>Jumlah (Rp)</Label>
+              <Label>Jumlah</Label>
               <Input type="number" required value={itemData.amount} onChange={e => setItemData({...itemData, amount: e.target.value})} />
             </div>
             <div className="space-y-2">
               <Label>Label / Tag (Opsional)</Label>
               <Input placeholder="Contoh: skip!, lunas, terbatas" value={itemData.tag} onChange={e => setItemData({...itemData, tag: e.target.value})} />
             </div>
-            <Button type="submit" className="w-full rounded-full" disabled={isSubmitting}>Tambah</Button>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>Tambah</Button>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* MODAL 1-CLICK PAY */}
       <Dialog open={isPayOpen} onOpenChange={setIsPayOpen}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-foreground" /> Eksekusi Realisasi!
-            </DialogTitle>
+            <DialogTitle>{selectedItem?.type === "income" ? "Terima uang" : "Bayar item"}</DialogTitle>
           </DialogHeader>
           {selectedItem && (
             <form onSubmit={handlePay} className="space-y-4">
-              <div className="bg-secondary p-4 rounded-xl space-y-1">
-                <p className="text-xs text-muted-foreground">Item yang direalisasikan:</p>
-                <p className="font-bold">{selectedItem.name}</p>
-                <p className={cn("text-lg font-black", selectedItem.type === 'expense' ? "text-expense" : "text-income")}>
-                  {selectedItem.type === 'expense' ? "-" : "+"}{formatCurrency(selectedItem.amount)}
-                </p>
-              </div>
+              <LogRow
+                name={selectedItem.name}
+                value={`${selectedItem.type === "expense" ? "−" : "+"}${formatCurrency(selectedItem.amount)}`}
+                valueClassName={selectedItem.type === "expense" ? "text-expense" : "text-income"}
+              />
 
               <div className="space-y-2">
-                <Label>Pilih Sumber Akun / Dompet</Label>
+                <Label>Dompet</Label>
                 <Select required onValueChange={v => setPayData({...payData, accountId: v})}>
-                  <SelectTrigger><SelectValue placeholder="Pilih Akun" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Pilih dompet" /></SelectTrigger>
                   <SelectContent>
                     {accounts.map((a:any) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
                   </SelectContent>
@@ -668,36 +607,28 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
 
               {selectedItem.type === 'expense' && (
                 <div className="space-y-2">
-                  <Label>Realisasikan Sebagai</Label>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant={!payAsTransfer ? "default" : "outline"}
-                      className="flex-1 h-9 text-xs"
-                      onClick={() => setPayAsTransfer(false)}
-                    >
-                      Pengeluaran Biasa
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={payAsTransfer ? "default" : "outline"}
-                      className="flex-1 h-9 text-xs"
-                      onClick={() => setPayAsTransfer(true)}
-                    >
-                      Transfer Antar Akun
-                    </Button>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Pilih Transfer kalau ini sebenarnya cuma pindah uang ke akun/dompet lain milikmu sendiri (mis. tarik tunai, top up e-wallet) — bukan pengeluaran sungguhan.
+                  <Label>Catat sebagai</Label>
+                  <PillTabs
+                    stretch
+                    label="Realisasikan sebagai"
+                    value={payAsTransfer ? "transfer" : "expense"}
+                    onChange={(value) => setPayAsTransfer(value === "transfer")}
+                    options={[
+                      { value: "expense", label: "Pengeluaran" },
+                      { value: "transfer", label: "Transfer" },
+                    ]}
+                  />
+                  <p className="text-sm normal-case text-muted-foreground">
+                    Pilih Transfer kalau ini sebenarnya cuma pindah uang ke dompet lain milikmu sendiri (mis. tarik tunai, top up e-wallet), bukan pengeluaran sungguhan.
                   </p>
                 </div>
               )}
 
               {payAsTransfer ? (
                 <div className="space-y-2">
-                  <Label>Ke Akun</Label>
+                  <Label>Ke dompet</Label>
                   <Select required onValueChange={v => setPayData({...payData, toAccountId: v})}>
-                    <SelectTrigger><SelectValue placeholder="Pilih Akun Tujuan" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Pilih dompet tujuan" /></SelectTrigger>
                     <SelectContent>
                       {accounts.filter((a: any) => a.id !== payData.accountId).map((a:any) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
                     </SelectContent>
@@ -705,7 +636,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <Label>Pilih Kategori Transaksi</Label>
+                  <Label>Kategori</Label>
                   <Select required onValueChange={v => setPayData({...payData, categoryId: v})}>
                     <SelectTrigger><SelectValue placeholder="Pilih Kategori" /></SelectTrigger>
                     <SelectContent>
@@ -716,9 +647,9 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
               )}
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsPayOpen(false)} className="rounded-full">Batal</Button>
-                <Button type="submit" className="rounded-full" disabled={isSubmitting}>
-                  Ya, Eksekusi ke Transaksi!
+                <Button type="button" variant="secondary" onClick={() => setIsPayOpen(false)}>Batal</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  Catat
                 </Button>
               </DialogFooter>
             </form>
@@ -728,17 +659,17 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
 
       {/* MODAL HAPUS ITEM */}
       <Dialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
-        <DialogContent className="sm:max-w-[425px] rounded-cartoon">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Konfirmasi Hapus</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
-            <p className="text-muted-foreground">Apakah Anda yakin ingin menghapus <strong>{itemToDelete?.name}</strong>?</p>
-            <p className="text-xs mt-2 text-destructive">Tindakan ini tidak dapat dibatalkan.</p>
+          <div>
+            <p className="normal-case">Apakah Anda yakin ingin menghapus “{itemToDelete?.name}”?</p>
+            <p className="mt-2 text-sm normal-case text-destructive">Tindakan ini tidak dapat dibatalkan.</p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setItemToDelete(null)} className="rounded-full">Batal</Button>
-            <Button variant="destructive" onClick={confirmDelete} className="rounded-full" disabled={isSubmitting}>
+            <Button variant="secondary" onClick={() => setItemToDelete(null)}>Batal</Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={isSubmitting}>
               Ya, Hapus
             </Button>
           </DialogFooter>

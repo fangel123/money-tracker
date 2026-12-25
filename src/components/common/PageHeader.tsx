@@ -3,23 +3,20 @@ import { cn } from "@/lib/utils";
 interface PageHeaderProps {
   title: string;
   description?: string;
-  /** Buttons on the right (e.g. "+ Tambah"). */
+  /** Tombol di kanan judul. */
   action?: React.ReactNode;
   className?: string;
 }
 
-/**
- * Page title row. On desktop the title already sits in the top bar,
- * so only the description and actions are shown there.
- */
+/** Judul halaman: Press Start 2P kuning + satu kalimat penjelas. */
 export function PageHeader({ title, description, action, className }: PageHeaderProps) {
   return (
-    <div className={cn("flex items-center justify-between gap-3", className)}>
+    <header className={cn("flex items-start justify-between gap-4", className)}>
       <div className="min-w-0">
-        <h1 className="font-display text-3xl font-bold leading-tight lg:hidden">{title}</h1>
-        {description && <p className="text-sm font-bold text-muted-foreground">{description}</p>}
+        <h1 className="break-words font-pixel text-[14px] leading-snug text-gold lg:text-[16px]">{title}</h1>
+        {description && <p className="mt-0.5 normal-case text-muted-foreground">{description}</p>}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
-    </div>
+    </header>
   );
 }

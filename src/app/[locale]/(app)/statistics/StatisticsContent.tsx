@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ArrowDownLeft, ArrowUpRight, PiggyBank, CalendarDays } from "lucide-react";
-import { cn, formatCurrency, getPeriodRange } from "@/lib/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { dailyAllowance } from "@/lib/allowance";
+import { toDateStr } from "@/lib/payday";
+import { cn, formatCompact, formatCurrency, formatDate, getPeriodRange } from "@/lib/utils";
+import { HpRow, type HpTone } from "@/components/common/HpBar";
+import { LogRow } from "@/components/common/LogRow";
+import { MascotBubble } from "@/components/common/MascotBubble";
 import { PageHeader } from "@/components/common/PageHeader";
-import { LiveMascot } from "@/components/common/LiveMascot";
-import { StatCard } from "@/components/common/StatCard";
-import { CategorySticker } from "@/components/common/CategorySticker";
+import { Panel, PixelLabel } from "@/components/common/Panel";
+import { PillTabs } from "@/components/common/PillTabs";
 
 type Period = "weekly" | "monthly" | "yearly";
 
@@ -16,6 +19,7 @@ export interface StatTransaction {
   type: "income" | "expense" | "transfer";
   amount: number;
   date: string;
+  note: string | null;
   category_id: string | null;
   category?: { name: string; color: string | null; icon: string | null } | null;
 }
@@ -27,7 +31,6 @@ const PERIODS: { value: Period; label: string; noun: string; prev: string }[] = 
 ];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-const FALLBACK_COLORS = ["#ffd23f", "#5ad1ff", "#b49cff", "#ff6fa1", "#ff9f43", "#7ef0c8", "#c9c3ef"];
 
 /** Same reference date shifted one period back, for "vs last period" comparisons. */
 function previousReference(period: Period, now: Date) {
@@ -40,13 +43,7 @@ function sumBy(txs: StatTransaction[], type: "income" | "expense") {
   return txs.filter((t) => t.type === type).reduce((sum, t) => sum + Number(t.amount), 0);
 }
 
-function compact(n: number) {
-  if (n >= 1_000_000) return `Rp ${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
-  if (n >= 10_000) return `Rp ${Math.round(n / 1_000).toLocaleString("id-ID")} rb`;
-  return formatCurrency(n);
-}
-
-export function StatisticsContent({ transactions }: { transactions: StatTransaction[] }) {
+export function StatisticsContent({ transactions, payday }: { transactions: StatTransaction[]; payday: number | null }) {
   const [period, setPeriod] = useState<Period>("monthly");
   const meta = PERIODS.find((p) => p.value === period)!;
 
@@ -69,14 +66,12 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
     const daysElapsed = Math.max(1, Math.floor((now.getTime() - start.getTime()) / 86_400_000) + 1);
 
     // Pengeluaran per kategori
-    const byCategory = new Map<string, { name: string; color: string; icon: string | null; value: number; count: number }>();
+    const byCategory = new Map<string, { name: string; value: number; count: number }>();
     for (const t of current) {
       if (t.type !== "expense") continue;
       const key = t.category_id ?? "none";
       const entry = byCategory.get(key) ?? {
         name: t.category?.name ?? "Lainnya",
-        color: t.category?.color || FALLBACK_COLORS[byCategory.size % FALLBACK_COLORS.length],
-        icon: t.category?.icon ?? null,
         value: 0,
         count: 0,
       };
@@ -106,212 +101,273 @@ export function StatisticsContent({ transactions }: { transactions: StatTransact
   const top = stats.categories[0];
   const topShare = top && stats.expense > 0 ? Math.round((top.value / stats.expense) * 100) : 0;
 
-  const periodPills = (
-    <div className="flex gap-2">
-      {PERIODS.map((p) => (
-        <Button
-          key={p.value}
-          size="sm"
-          variant={period === p.value ? "default" : "outline"}
-          aria-pressed={period === p.value}
-          onClick={() => setPeriod(p.value)}
-          className="rounded-full px-5"
-        >
-          {p.label}
-        </Button>
-      ))}
-    </div>
-  );
-
-  const kpiValue = (text: string) => <span className="text-[22px] sm:text-[28px] xl:text-[30px]">{text}</span>;
+  const lines = top
+    ? [
+        `${top.name} menyedot ${topShare}% pengeluaran ${meta.noun}. ${topShare >= 50 ? `Coba pasang perisai budget ${top.name}, yuk!` : "Pengeluaranmu cukup merata."}`,
+        savingsRate === null
+          ? `Belum ada pemasukan ${meta.noun}.`
+          : savingsRate >= 20
+            ? `Kamu menyisakan ${savingsRate}% pemasukan. Target 20% tembus!`
+            : `Baru ${Math.max(0, savingsRate)}% pemasukan yang tersisa. Targetnya 20%.`,
+      ]
+    : [`Belum ada pengeluaran ${meta.noun}.`];
 
   return (
-    <div className="space-y-5 pb-4">
-      <PageHeader
-        title="Statistik"
-        description="Analisis pemasukan dan pengeluaran Anda"
-        action={<div className="hidden lg:block">{periodPills}</div>}
+    <div className="flex flex-1 flex-col">
+      <PageHeader title="Statistik" description="Ke mana saja uangmu pergi." />
+
+      <PillTabs
+        className="mt-5"
+        label="Periode"
+        value={period}
+        onChange={setPeriod}
+        options={PERIODS.map((p) => ({ value: p.value, label: p.label }))}
       />
-      <div className="lg:hidden">{periodPills}</div>
 
-      {/* KPI */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
-        <StatCard
-          color="#7ef0c8"
-          label={`Pemasukan`}
-          value={kpiValue(compact(stats.income))}
-          note={change(stats.income, stats.prevIncome) ?? meta.noun}
-          icon={<ArrowDownLeft />}
-        />
-        <StatCard
-          color="#ff6fa1"
-          label={`Pengeluaran`}
-          value={kpiValue(compact(stats.expense))}
-          note={change(stats.expense, stats.prevExpense) ?? meta.noun}
-          icon={<ArrowUpRight />}
-        />
-        <StatCard
-          color="#ffd23f"
-          label="Rasio tabungan"
-          value={kpiValue(savingsRate === null ? "—" : `${savingsRate}%`)}
-          note={savingsRate === null ? "Belum ada pemasukan" : savingsRate >= 20 ? "Target 20% ✓" : "Target 20%"}
-          icon={<PiggyBank />}
-        />
-        <StatCard
-          label="Rata-rata harian"
-          value={kpiValue(formatCurrency(Math.round(stats.expense / stats.daysElapsed)))}
-          note={`pengeluaran · ${stats.daysElapsed} hari`}
-          icon={<CalendarDays />}
-        />
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
-        {/* Per kategori */}
-        <section className="flex flex-col gap-4 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-          <h2 className="font-display text-xl font-semibold">Per kategori · {meta.noun}</h2>
-          {stats.categories.length === 0 ? (
-            <p className="py-6 text-center text-sm font-bold text-muted-foreground">Belum ada pengeluaran {meta.noun}.</p>
-          ) : (
-            <div className="flex items-center gap-5 lg:flex-col">
-              <Donut segments={stats.categories} total={stats.expense} />
-              <ul className="w-full min-w-0 flex-1 space-y-2.5">
-                {stats.categories.slice(0, 6).map((c) => (
-                  <li key={c.name} className="flex items-center gap-2">
-                    <span className="h-4 w-4 shrink-0 rounded-none border-2 border-ink" style={{ background: pastel(c.color) }} />
-                    <span className="min-w-0 flex-1 truncate text-sm font-black">{c.name}</span>
-                    <span className="text-sm font-black">{Math.round((c.value / stats.expense) * 100)}%</span>
-                  </li>
-                ))}
-              </ul>
+      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-8">
+          <Panel hero tone="green" label={meta.noun} right={`${stats.daysElapsed} hari`}>
+            <div className="mt-1.5">
+              <LogRow name="Masuk" detail={change(stats.income, stats.prevIncome)} value={`+${formatCurrency(stats.income)}`} valueClassName="text-income" />
+              <LogRow name="Keluar" detail={change(stats.expense, stats.prevExpense)} value={`−${formatCurrency(stats.expense)}`} valueClassName="text-expense" />
+              <LogRow name="Rasio tabungan" value={savingsRate === null ? "?" : `${savingsRate < 0 ? "−" : ""}${Math.abs(savingsRate)}% / 20%`} valueClassName="text-gold" />
+              <LogRow name="Rata-rata keluar per hari" value={formatCurrency(Math.round(stats.expense / stats.daysElapsed))} />
             </div>
-          )}
-        </section>
+          </Panel>
 
-        {/* Masuk vs keluar */}
-        <section className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold">Masuk vs keluar · 6 bulan</h2>
-            <div className="flex gap-3.5 text-[13px] font-black">
-              <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded-none border-2 border-ink bg-cartoon-mint" /> Masuk
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded-none border-2 border-ink bg-cartoon-pink" /> Keluar
-              </span>
-            </div>
-          </div>
-          <MonthBars months={stats.months} />
-        </section>
+          <MascotBubble mood={top && topShare >= 50 ? "worried" : "happy"} lines={lines} />
 
-        {/* Paling boros + insight */}
-        <div className="flex flex-col gap-5">
-          <section className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
-            <h2 className="font-display text-xl font-semibold">Paling boros</h2>
+          <section>
+            <PixelLabel tone="pink">Paling boros {meta.noun}</PixelLabel>
             {stats.categories.length === 0 ? (
-              <p className="text-sm font-bold text-muted-foreground">Belum ada data.</p>
+              <p className="mt-1.5 text-muted-foreground">&gt; Belum ada pengeluaran</p>
             ) : (
-              <ol className="space-y-3">
-                {stats.categories.slice(0, 4).map((c, i) => (
-                  <li key={c.name} className="flex items-center gap-2.5">
-                    <span className="w-4 font-display text-lg font-bold">{i + 1}</span>
-                    <CategorySticker category={{ icon: c.icon, color: c.color }} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-black">{c.name}</p>
-                      <p className="text-xs font-bold text-muted-foreground">{c.count} transaksi</p>
-                    </div>
-                    <span className="text-sm font-black text-expense">−{formatCurrency(c.value)}</span>
-                  </li>
-                ))}
-              </ol>
+              <ul className="mt-2.5 flex flex-col gap-3.5">
+                {stats.categories.slice(0, 8).map((c) => {
+                  const share = (c.value / stats.expense) * 100;
+                  return (
+                    <li key={c.name}>
+                      <HpRow
+                        name={c.name}
+                        value={<span className="text-foreground">{formatCurrency(c.value)}</span>}
+                        percent={share}
+                        tone="sky"
+                        barLabel={`${c.name}, ${Math.round(share)} persen dari pengeluaran`}
+                        note={`${Math.round(share)}% · ${c.count} transaksi`}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
-          {top && (
-            <section className="flex items-center gap-3 rounded-cartoon border-3 border-line bg-cartoon-orange p-4 text-ink shadow-cartoon">
-              <LiveMascot size={48} mood={topShare >= 50 ? "worried" : "happy"} />
-              <p className="text-[13px] font-extrabold">
-                {top.name} makan {topShare}% pengeluaran {meta.noun}.{" "}
-                {topShare >= 50 ? `Coba kasih budget ${top.name}, yuk!` : "Pengeluaranmu cukup merata 👍"}
-              </p>
-            </section>
-          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-8">
+          <BudgetRule transactions={transactions} payday={payday} />
+          <MonthCalendar transactions={transactions} />
+          <MonthBars months={stats.months} />
         </div>
       </div>
     </div>
   );
 }
 
-function Donut({ segments, total }: { segments: { name: string; color: string; value: number }[]; total: number }) {
-  const r = 62;
-  const circ = 2 * Math.PI * r;
-  let offset = 0;
+// Kategori dipetakan dari namanya; yang tidak cocok dihitung sebagai kebutuhan
+const WANTS = ["hiburan", "belanja", "hobi", "liburan", "jajan", "keinginan"];
+const SAVINGS = ["tabungan", "investasi", "darurat", "saham", "reksa dana"];
+
+/** Aturan 50/30/20 untuk siklus gajian berjalan: tiap bar = terpakai dibanding targetnya. */
+function BudgetRule({ transactions, payday }: { transactions: StatTransaction[]; payday: number | null }) {
+  const { cycle, transactions: inCycle, income } = dailyAllowance(transactions, payday);
+  const totals = { needs: 0, wants: 0, savings: 0 };
+  for (const tx of inCycle) {
+    if (tx.type !== "expense") continue;
+    const name = tx.category?.name.toLowerCase() ?? "";
+    const group = SAVINGS.some((k) => name.includes(k)) ? "savings" : WANTS.some((k) => name.includes(k)) ? "wants" : "needs";
+    totals[group] += Number(tx.amount);
+  }
+  const limitTone = (used: number): HpTone => (used < 80 ? "green" : used <= 100 ? "yellow" : "red");
+  const rows = [
+    { label: "Kebutuhan", target: 50, value: totals.needs, tone: limitTone, hint: ["Masih aman", "Hampir batas", "Lewat target"] },
+    { label: "Keinginan", target: 30, value: totals.wants, tone: limitTone, hint: ["Masih aman", "Hampir batas", "Lewat target"] },
+    { label: "Tabungan", target: 20, value: totals.savings, tone: (used: number): HpTone => (used >= 100 ? "green" : "sky"), hint: ["Belum sampai target", "Sedikit lagi", "Target tembus"] },
+  ];
+
   return (
-    <svg viewBox="0 0 180 180" className="h-40 w-40 shrink-0 lg:h-48 lg:w-48" role="img" aria-label="Pengeluaran per kategori">
-      {segments.map((s) => {
-        const len = total > 0 ? (circ * s.value) / total : 0;
-        const el = (
-          <circle
-            key={s.name}
-            cx="90"
-            cy="90"
-            r={r}
-            fill="none"
-            stroke={pastel(s.color)}
-            strokeWidth="28"
-            strokeDasharray={`${len} ${circ - len}`}
-            strokeDashoffset={-offset}
-            transform="rotate(-90 90 90)"
-          />
-        );
-        offset += len;
-        return el;
-      })}
-      <circle cx="90" cy="90" r="77" fill="none" stroke="rgb(var(--line))" strokeWidth="3" />
-      <circle cx="90" cy="90" r="47" fill="rgb(var(--card))" stroke="rgb(var(--line))" strokeWidth="3" />
-      <text x="90" y="95" textAnchor="middle" fontFamily="var(--font-display)" fontSize="22" fill="rgb(var(--foreground))">
-        {compact(total)}
-      </text>
-    </svg>
+    <Panel tone="yellow" label="Progres 50/30/20" right={`Hari ${cycle.dayIndex}/${cycle.length}`}>
+      {income === 0 ? (
+        <p className="mt-1.5 text-sm normal-case text-muted-foreground">
+          Belum ada pemasukan di siklus ini. Catat gajimu dulu supaya targetnya bisa dihitung.
+        </p>
+      ) : (
+        <div className="mt-2.5 flex flex-col gap-3.5">
+          {rows.map((row) => {
+            const share = (row.value / income) * 100;
+            const used = (share / row.target) * 100;
+            return (
+              <HpRow
+                key={row.label}
+                name={row.label}
+                value={`${Math.round(share)}% / ${row.target}%`}
+                percent={used}
+                tone={row.tone(used)}
+                barLabel={`${row.label}, ${Math.round(share)} persen dari target ${row.target} persen`}
+                note={`${formatCurrency(row.value)} · ${row.hint[used < 80 ? 0 : used < 100 ? 1 : 2]}`}
+              />
+            );
+          })}
+        </div>
+      )}
+    </Panel>
   );
 }
 
-function MonthBars({ months }: { months: { label: string; income: number; expense: number }[] }) {
-  const max = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
+const WEEKDAYS = ["Sn", "Sl", "Rb", "Km", "Jm", "Sb", "Mg"];
+
+/** Kalender bulan ini: jumlah keluar per hari; ketuk harinya untuk melihat catatannya. */
+function MonthCalendar({ transactions }: { transactions: StatTransaction[] }) {
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const todayStr = toDateStr(today);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const startOffset = (new Date(year, month, 1).getDay() + 6) % 7; // Senin dulu
+  const onDay = (day: string) => transactions.filter((tx) => tx.date.slice(0, 10) === day);
+
   return (
-    <div className="flex h-56 items-end gap-3 pt-2 lg:h-auto lg:min-h-[240px] lg:flex-1">
-      {months.map((m, i) => {
-        const isCurrent = i === months.length - 1;
-        return (
-          <div key={m.label} className="flex h-full flex-1 flex-col items-center gap-1.5">
-            <div className="flex w-full flex-1 items-end gap-1">
-              {(["income", "expense"] as const).map((key) => (
-                <div
-                  key={key}
-                  title={`${key === "income" ? "Masuk" : "Keluar"} ${m.label}: ${formatCurrency(m[key])}`}
-                  className={cn(
-                    "flex-1 rounded-t-[10px] rounded-b-[4px] border-2.5 border-ink",
-                    key === "income" ? "bg-cartoon-mint" : isCurrent ? "bg-cartoon-red" : "bg-cartoon-pink",
-                    m[key] === 0 && "invisible"
-                  )}
-                  style={{ height: `${Math.max(m[key] > 0 ? 4 : 0, (m[key] / max) * 100)}%` }}
+    <section>
+      <PixelLabel tone="sky">
+        Kalender {MONTHS[month]} {year}
+      </PixelLabel>
+      <div className="mt-2.5 grid grid-cols-7 gap-1 text-center text-xs leading-none">
+        {WEEKDAYS.map((d) => (
+          <span key={d} className="pb-1 text-muted-foreground">
+            {d}
+          </span>
+        ))}
+        {Array.from({ length: startOffset }, (_, i) => (
+          <span key={`empty-${i}`} />
+        ))}
+        {Array.from({ length: daysInMonth }, (_, i) => {
+          const day = toDateStr(new Date(year, month, i + 1));
+          const txs = onDay(day);
+          const expense = sumBy(txs, "expense");
+          const income = sumBy(txs, "income");
+          const isToday = day === todayStr;
+          return (
+            <button
+              key={day}
+              type="button"
+              disabled={txs.length === 0}
+              onClick={() => setSelectedDay(day)}
+              aria-label={`${i + 1} ${MONTHS[month]}${expense ? `, keluar ${formatCurrency(expense)}` : ""}${income ? `, masuk ${formatCurrency(income)}` : ""}`}
+              className={cn(
+                "flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                txs.length > 0 ? "bg-segment hover:brightness-110" : "text-muted-foreground",
+                isToday && "bg-cartoon-yellow text-ink"
+              )}
+            >
+              <span className="text-sm leading-none">{i + 1}</span>
+              {(expense > 0 || income > 0) && (
+                <span className={cn("text-[15px] leading-none", isToday ? "text-ink" : expense > 0 ? "text-expense" : "text-income")}>
+                  {expense > 0 ? "−" : "+"}
+                  {formatCompact(expense || income).replace(/\s/g, "")}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <Dialog open={!!selectedDay} onOpenChange={(open) => !open && setSelectedDay(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{selectedDay && formatDate(selectedDay, "id")}</DialogTitle>
+          </DialogHeader>
+          <div>
+            {selectedDay &&
+              onDay(selectedDay).map((tx) => (
+                <LogRow
+                  key={tx.id}
+                  name={tx.note?.trim() || tx.category?.name || "Transfer"}
+                  detail={tx.note?.trim() && (tx.category?.name || "Transfer")}
+                  value={`${tx.type === "income" ? "+" : tx.type === "expense" ? "−" : ""}${formatCurrency(Number(tx.amount))}`}
+                  valueClassName={tx.type === "income" ? "text-income" : tx.type === "expense" ? "text-expense" : "text-signal"}
                 />
               ))}
-            </div>
-            <span className={cn("text-[13px] font-black", isCurrent ? "text-foreground" : "text-muted-foreground")}>{m.label}</span>
           </div>
-        );
-      })}
-    </div>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }
 
-/** Soften a category color into the cartoon pastel used by stickers. */
-function pastel(hex: string) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  const mix = (c: number) => Math.round(c * 0.55 + 255 * 0.45);
-  const r = mix((n >> 16) & 255);
-  const g = mix((n >> 8) & 255);
-  const b = mix(n & 255);
-  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+const CELLS = 10;
+
+/** Masuk vs keluar 6 bulan: menara kotak, satu kotak = 10% dari bulan tertinggi. */
+function MonthBars({ months }: { months: { label: string; income: number; expense: number }[] }) {
+  const max = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
+  const series = [
+    { key: "income", label: "Masuk", fill: "bg-cartoon-lime" },
+    { key: "expense", label: "Keluar", fill: "bg-cartoon-pink" },
+  ] as const;
+  return (
+    <section>
+      <div className="flex items-baseline justify-between gap-3">
+        <PixelLabel tone="green">6 bulan terakhir</PixelLabel>
+        <div className="flex gap-3.5 text-sm leading-none">
+          {series.map((s) => (
+            <span key={s.key} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("h-3 w-3 shadow-[0_0_0_2px_#0b0c1f]", s.fill)} /> {s.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="mt-2.5 grid grid-cols-6 gap-2 bg-ink p-2.5" aria-hidden="true">
+        {months.map((m) => (
+          <div key={m.label} className="flex flex-col items-center gap-2">
+            <div className="flex w-full justify-center gap-1">
+              {series.map((s) => {
+                const filled = m[s.key] > 0 ? Math.max(1, Math.round((m[s.key] / max) * CELLS)) : 0;
+                return (
+                  <div key={s.key} className="flex max-w-[22px] flex-1 flex-col-reverse gap-[2px]" title={`${s.label} ${m.label}: ${formatCurrency(m[s.key])}`}>
+                    {Array.from({ length: CELLS }, (_, i) => (
+                      <span key={i} className={cn("h-3", i < filled ? s.fill : "bg-[#24264a]")} />
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+            <span className="text-sm leading-none text-cream">{m.label}</span>
+          </div>
+        ))}
+      </div>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-sm text-signal">Lihat angkanya</summary>
+        <table className="mt-1.5 w-full text-sm leading-tight">
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="text-left font-normal">Bulan</th>
+              {series.map((s) => (
+                <th key={s.key} className="text-right font-normal">
+                  {s.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((m) => (
+              <tr key={m.label}>
+                <td>{m.label}</td>
+                <td className="text-right">{formatCurrency(m.income)}</td>
+                <td className="text-right">{formatCurrency(m.expense)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
+  );
 }

@@ -1,46 +1,35 @@
-import { ReactNode } from "react";
-import { ArrowRightLeft, Target, ScanLine, MessageSquare } from "lucide-react";
+import type { ReactNode } from "react";
 import { LiveMascot } from "@/components/common/LiveMascot";
-import { Sticker } from "@/components/common/Sticker";
+import { DialogBox } from "@/components/common/MascotBubble";
+import { HpBar } from "@/components/common/HpBar";
 
 const FEATURES = [
-  { icon: ArrowRightLeft, color: "#ffffff", text: "Catat transaksi dalam 3 ketukan" },
-  { icon: Target, color: "#ffd23f", text: "Budget yang ngingetin sebelum jebol" },
-  { icon: ScanLine, color: "#5ad1ff", text: "Foto struk, langsung jadi transaksi" },
-  { icon: MessageSquare, color: "#ff6fa1", text: "Tanya Koin soal keuanganmu" },
+  "Catat jajan dalam satu baris",
+  "Jatah harian jadi HP yang harus dijaga",
+  "Budget jadi perisai, rajin mencatat naik level",
+  "Foto struk, langsung jadi catatan",
 ];
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-screen bg-background p-4 sm:p-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:p-8">
-      {/* Brand panel (desktop) */}
-      <aside className="relative hidden flex-col justify-center gap-6 overflow-hidden rounded-none border-3 border-line bg-cartoon-lime p-14 text-ink shadow-[8px_8px_0_0_rgb(var(--line))] lg:flex">
-        <LiveMascot size={192} className="absolute right-10 top-10" />
-        <h1 className="font-display text-[120px] font-bold leading-[0.9]">Koin</h1>
-        <p className="font-display text-[26px] font-semibold">Catat. Kelola. Tumbuh.</p>
-        <ul className="flex flex-col gap-3.5">
-          {FEATURES.map((f) => (
-            <li key={f.text} className="flex items-center gap-3.5 text-[17px] font-black">
-              <Sticker color={f.color} size="md" tilt={-4}>
-                <f.icon />
-              </Sticker>
-              {f.text}
-            </li>
-          ))}
-        </ul>
-      </aside>
-
-      {/* Form column */}
-      <div className="flex flex-col items-center justify-center py-6">
-        <div className="mb-6 flex flex-col items-center gap-1 lg:hidden">
-          <LiveMascot size={112} />
-          <span className="font-display text-5xl font-bold leading-none">Koin</span>
-          <span className="text-sm font-extrabold text-muted-foreground">Catat. Kelola. Tumbuh.</span>
+    <main className="mx-auto grid min-h-[100dvh] w-full max-w-[1080px] content-center gap-10 px-5 py-8 lg:grid-cols-[1fr_440px] lg:items-center lg:gap-20">
+      <div>
+        <p className="font-pixel text-[28px] leading-none text-gold lg:text-[56px]">Koin</p>
+        <p className="mt-3 text-muted-foreground lg:mt-5 lg:text-xl">Catat. Kelola. Naik level.</p>
+        <div className="mt-6 flex items-end gap-3 pr-1 lg:mt-10 lg:max-w-md">
+          <LiveMascot size={70} className="shrink-0" />
+          <DialogBox className="mb-1 flex-1">Player satu, siap jaga HP dompetmu?</DialogBox>
         </div>
-        <div className="w-full max-w-[460px] rounded-cartoon border-3 border-line bg-card p-6 shadow-cartoon sm:p-9">
-          {children}
+        <div className="mt-10 hidden max-w-md lg:block">
+          <HpBar size="lg" percent={60} />
+          <ul className="mt-6 space-y-2">
+            {FEATURES.map((text) => (
+              <li key={text}>&gt; {text}</li>
+            ))}
+          </ul>
         </div>
       </div>
-    </div>
+      <div className="bg-card p-5 shadow-hud lg:p-7">{children}</div>
+    </main>
   );
 }

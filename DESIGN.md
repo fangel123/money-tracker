@@ -1,31 +1,39 @@
-# Design Specification — Koin (tema kartun)
+# Design Specification — Koin Quest (terminal game 8-bit)
 
 ## 1. Brand & Visual Identity
 
 | Property | Value |
 |----------|-------|
 | **App Name** | Koin |
-| **Tagline** | "Catat. Kelola. Tumbuh." |
-| **Mascot** | Koin — koin kuning bermuka senyum (`components/common/Mascot.tsx`), juga nama AI Advisor |
-| **Gaya** | Kartun: garis tinta tebal, bayangan keras tanpa blur, warna rata (tanpa gradien) |
-| **Primary** | `#C8F031` (lime) — tombol utama, item nav aktif, kartu hero Dashboard |
-| **Tinta / garis** | `#1E1B18` (terang), `#050407` (gelap) — token `line`, `ink` |
-| **Latar** | `#FFF4DE` krem (terang) · `#15121D` malam (gelap) |
-| **Permukaan** | `#FFFFFF` (terang) · `#2B2638` (gelap) |
-| **Palet kartun** | pink `#FF9EBB` (keluar), mint `#9BE7C4` (masuk), langit `#8FD3FF` (transfer), kuning `#FFD447`, lilac `#C9B6FF`, oranye `#FFB86B`, merah `#FF5C7A` (bahaya) |
-| **Angka uang** | `text-income` / `text-expense` (berubah otomatis di mode gelap) |
-| **Typography** | **Fredoka** (judul & angka besar, `font-display`), **Nunito** 600–900 (teks, `font-sans`) |
-| **Border** | `border-3 border-line` untuk kartu, tombol, input; `border-2.5` untuk chip & stiker |
-| **Shadow** | `shadow-cartoon-sm` (3px), `shadow-cartoon` (4px), `shadow-cartoon-lg` (6px) — offset, tanpa blur |
-| **Border Radius** | `rounded-cartoon` (26px) kartu, `rounded-2xl` tombol/input, `rounded-full` chip |
-| **Tekan** | Tombol bergeser 3px dan bayangan hilang (`active:translate-*`) |
-| **Teks di atas warna cerah** | Selalu `text-ink` (gelap), di mode terang maupun gelap |
+| **Mascot** | Koin, koin kuning piksel 14×14 (`components/common/Mascot.tsx`, versi hidup `LiveMascot`), juga nama AI-nya |
+| **Gaya** | HUD game: warna rata, bingkai piksel di luar kotak, sudut siku, tanpa gradien, tanpa ikon hiasan |
+| **Istilah** | Jatah harian = HP, budget = perisai, tabungan = misi, mencatat = XP dan level, akun uang = dompet |
+| **Latar** | Navy `#1B1D3A` (malam, utama) · `#E9EDFF` (siang), selalu dengan grid 16px (`bg-grid`) |
+| **Panel** | `#2A2D5C` (malam) · `#FFFFFF` (siang) |
+| **Tinta / bingkai** | `#0B0C1F` (malam) · `#141630` (siang), token `line`, `ink` |
+| **Warna arti** | hijau `#5CE07A` (aman, masuk, aksi utama), kuning `#FFD23F` (judul, menipis, tombol "+ … baru"), pink `#FF6FA1` (keluar, pecah, hapus), langit `#5AD1FF` (transfer, log, kolom isian), merah `#FF4F6D` (hampir habis) |
+| **Teks berwarna** | `text-income`, `text-expense`, `text-gold`, `text-signal`: otomatis lebih gelap di mode siang |
+| **Font** | **VT323** untuk semua teks (`font-sans`), **Press Start 2P** untuk judul, label kecil, dan tombol (`font-pixel`). Hanya satu ketebalan, jangan pakai `font-bold` |
+| **Kapital** | Semua huruf besar lewat `body`; kalimat penjelas panjang, isian, dan email pakai `normal-case` |
+| **Uang** | Angka saja tanpa "Rp" (`formatCurrency`), keluar `−`, masuk `+` |
+| **Bingkai** | `shadow-frame` (4px), `shadow-frame-sm` (3px), `shadow-hud` (panel utama). Digambar di luar kotak: jangan taruh mepet di dalam `overflow-hidden` |
+| **Tekan** | Tombol punya sisi bawah 4px (`shadow-press-*`) yang hilang saat ditekan |
+| **Teks di atas warna cerah** | Selalu `text-ink`, di mode siang maupun malam |
+
+Acuan ukuran: sketsa 390×844, jarak tepi 20px, jarak antarbagian 20–28px, tinggi tombol dan kolom isian 46px, tombol utama 52px.
 
 ### Komponen tema
-- `Sticker` / `CategorySticker` — ikon dalam kotak bergaris tinta, warna kategori dilembutkan jadi pastel, boleh miring ±3–6°
-- `HeroCard` + `CartoonBar` — kartu ringkasan berwarna & progress bar bergaris tebal
-- `PageHeader` — judul halaman (di desktop judul pindah ke top bar)
-- `Mascot` — ilustrasi dekoratif (`aria-hidden`), dipakai di empty state, AI Advisor, halaman masuk
+- `PageHeader`: judul kuning + satu kalimat penjelas
+- `Panel` + `PixelLabel`: kotak HUD dengan label kecil di atasnya; `hero` untuk panel utama halaman
+- `HpBar` / `HpRow`: bar 10 kotak; hijau >50%, kuning >25%, merah sisanya, `broken` = perisai pecah
+- `LogRow`: baris terminal `> NAMA … −7.000`, boleh dengan rincian kecil dan `RowMenu` (titik tiga)
+- `MascotBubble` / `DialogBox`: Koin + kotak dialog; satu per halaman, isinya komentar atas data
+- `PillTabs`: pilihan mendatar; `FormField`: label + isian + pesan kesalahan
+- `PixelIcon`: tanda kecil (panah, centang, silang, titik tiga, bintang). Ikon lucide hanya untuk kategori milik pengguna (`CategorySticker`)
+
+### Kerangka halaman
+`PageHeader` → panel ringkasan → dialog Koin → daftar → satu tombol kuning selebar layar di bawah ("+ … baru").
+Jangan menambah kartu bertumpuk: daftar cukup baris tanpa kotak.
 
 ## 2. Layout & Responsiveness
 
@@ -40,17 +48,12 @@ Breakpoints (Tailwind default):
 
 ### Layout Regions
 
-| Region | Mobile (< md) | Desktop (≥ md) |
-|--------|---------------|----------------|
-| **Navigation** | Bottom bar mengambang (Dashboard, Akun, + Catat, Transaksi, Lainnya) | Sidebar kartu mengambang + tombol "Catat Transaksi" |
-| **Header** | Menu + logo Koin + tema + akun | Tanggal + judul halaman + tema + bahasa + akun |
-| **Content** | Single column, full width | Grid lebar; Dashboard muat 1 layar 1440×900 tanpa scroll |
-| **FAB** | Bottom-right: quick add | Top-right in header + FAB |
-
-### Grid System
-- **Mobile**: 1-col (padding 16px)
-- **Tablet**: 2-col dashboard cards (gap 16px)
-- **Desktop**: 3-col dashboard, 2-col forms (label + input)
+| Region | HP (< lg) | Laptop (≥ lg) |
+|--------|-----------|----------------|
+| **Navigasi** | Bar bawah teks: BASE, DOMPET, LOG, QUEST, MENU | Sidebar tinta 236px berisi semua halaman, tema, bahasa, keluar |
+| **Isi** | Satu kolom, tepi 20px | Dua kolom, maksimal 1240px |
+| **Catat cepat** | Kolom perintah + ENTER menempel di atas bar bawah (BASE) | Sama, menempel di bawah layar |
+| **Fitur lain** | Halaman MENU | Sidebar |
 
 ## 3. Core Pages & Components
 
@@ -74,17 +77,17 @@ Breakpoints (Tailwind default):
 
 | Component | Variants | Notes |
 |-----------|----------|-------|
-| **TransactionCard** | income/expense, swipe actions (edit/delete) | Tap → detail modal |
+| **LogRow** | detail, nilai, menu titik tiga | Dipakai di Log, Rutin, Scan, Statistik |
 | **CategoryChip** | icon + label, color bg | Used in forms, filters, chips |
 | **AccountSelector** | dropdown + balance preview | Header + transaction form |
 | **CurrencyInput** | auto-format (IDR default), keyboard optimized | `Intl.NumberFormat` |
 | **DatePicker** | native `<input type="date">` + preset chips (Today, This Week, This Month) | |
-| **ChartCard** | wrapper: title, period selector, responsive chart | Recharts + Tremor |
-| **BudgetProgressBar** | gradient fill, threshold colors (green→amber→red) | Click → detail |
-| **BottomNav** | 5 items: Dashboard, Transaksi, Budget, Akun, Settings | Mobile only |
-| **Sidebar** | Collapsible, icon-only when collapsed | Desktop only |
-| **LanguageSwitcher** | Flag + name, dropdown | Header (desktop), Settings (mobile) |
-| **ThemeToggle** | Light/Dark/System | Persist in localStorage + cookie |
+| **MonthBars** | 6 bulan, masuk vs keluar | Balok bersegmen + tabel angka, tanpa pustaka grafik |
+| **HpRow** | green / yellow / red / sky / broken | Tap = ubah budget |
+| **BottomNav** | BASE, DOMPET, LOG, QUEST, MENU | Hanya HP; lencana pengingat di MENU |
+| **Sidebar** | Teks, tidak dilipat | Hanya laptop |
+| **LocaleTabs** | ID / EN | Sidebar dan MENU |
+| **ThemeTabs** | Siang / Malam / Otomatis | Sidebar dan MENU |
 
 ## 4. Forms & Validation
 
@@ -142,26 +145,24 @@ errors          → validation, toast, server errors
 
 ## 7. Animation & Micro-interactions
 
-| Trigger | Animation | Duration |
-|---------|-----------|----------|
-| Page transition | Fade + slide up | 200ms |
-| Card hover | Scale 1.02 + shadow | 150ms |
-| FAB press | Scale 0.95 | 100ms |
-| Budget progress | Width animate | 500ms ease-out |
-| Toast slide-in | Slide up + fade | 300ms |
-| Theme toggle | Cross-fade | 200ms |
+| Pemicu | Animasi |
+|--------|---------|
+| Koin diam | Melompat dua langkah (`animate-koin-hop`), berkedip; tap = kalimat berikutnya |
+| Kursor kolom perintah | Berkedip 1 detik (`animate-koin-cursor`) |
+| Perisai pecah | Teks berkedip (`animate-koin-flash`) |
+| Catatan tersimpan | Koin merayakan (`celebrateKoin`) |
 
-**Library**: `framer-motion` (layout animations), CSS transitions for simple cases
+Gerak selalu bertahap (`steps()`), bukan mulus, dan mati saat `prefers-reduced-motion`.
 
 ## 8. Empty States & Error Handling
 
-| Scenario | Illustration | Action |
-|----------|--------------|--------|
-| No transactions | 📭 "Belum ada transaksi" | "Tambah Transaksi" button |
-| No budgets | 🎯 "Belum ada budget" | "Buat Budget" button |
-| Offline | 📡 "Mode offline" | Sync indicator |
-| Load error | ⚠️ "Gagal memuat" | "Coba Lagi" button |
-| Auth error | 🔒 specific message | Link to help |
+| Keadaan | Tampilan |
+|---------|----------|
+| Belum ada data | `EmptyState`: Koin + dialog + satu tombol |
+| Gagal menyimpan | Toast pink berisi sebabnya |
+| Offline | `public/offline.html` |
+| Database tidak bisa dihubungi | `public/maintenance.html`, mencoba lagi tiap 15 detik |
+| Halaman tidak ada | `src/app/not-found.tsx` |
 
 ## 9. PWA Configuration
 
@@ -174,14 +175,13 @@ errors          → validation, toast, server errors
 
 ## 10. Design Tokens
 
-Token warna ada di `src/app/globals.css` sebagai kanal RGB (`--primary: 200 240 49;`) untuk `:root` dan `.dark`,
-lalu dipetakan di `tailwind.config.ts` sebagai `rgb(var(--x) / <alpha-value>)` supaya modifier opasitas
-(`bg-destructive/10`) berfungsi. Token tambahan: `line`, `divider`, `income`, `expense`, `ink`, `cream`,
-`cartoon.{lime,pink,mint,sky,yellow,lilac,orange,red,sand}`, `shadow-cartoon*`, `rounded-cartoon`, `border-3`,
-`border-2.5`, `font-display`.
+Token warna ada di `src/app/globals.css` sebagai kanal RGB (`--primary: 92 224 122;`) untuk `:root` dan `.dark`,
+lalu dipetakan di `tailwind.config.ts` sebagai `rgb(var(--x) / <alpha-value>)` supaya modifier opasitas berfungsi.
+Token tambahan: `line`, `ink`, `cream`, `income`, `expense`, `gold`, `signal`, `segment`, `bubble`,
+`cartoon.{lime,pink,sky,yellow,red,…}`, `shadow-frame*`, `shadow-hud`, `shadow-field*`, `shadow-press-*`, `font-pixel`.
+Nama bayangan dan ukuran baru harus ikut didaftarkan di `cn()` (`src/lib/utils.ts`).
 
 ---
 
-**Status**: ✅ Approved for implementation  
-**Version**: 2.0 (tema kartun Koin)  
-**Last Updated**: 2026-10-01
+**Version**: 3.0 (Koin Quest)  
+**Last Updated**: 2026-12-25

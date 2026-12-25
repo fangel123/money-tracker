@@ -331,6 +331,26 @@
     },
     "header": {
       "description": "Manage your spending limits"
+    },
+    "shield": {
+      "title": "Budget shields",
+      "subtitle": "Every purchase damages a shield.",
+      "total": "Total shield",
+      "broken": "Shield broken! −{amount}",
+      "brokenLabel": "{name} is broken",
+      "left": "{name} has {percent} percent left",
+      "offer": "Koin: use {amount} HP from {donor} to repair the {name} shield?",
+      "noDonor": "Koin: the {name} shield is broken, but no other shield has enough left to patch it. Raise its limit?",
+      "repair": "Repair",
+      "ignore": "Leave it",
+      "raise": "Edit limit",
+      "new": "+ New shield",
+      "repaired": "{name} shield is whole again!",
+      "repairError": "Could not repair the shield",
+      "and": "and",
+      "spent": "Used {spent} of {amount} ({percent}%)",
+      "emptyTitle": "No shields yet",
+      "emptyBody": "Set a limit for the category you spend on most, like Food."
     }
   },
   "accounts": {
@@ -453,14 +473,93 @@
   },
   "goals": {
     "empty": {
-      "title": "No savings goals yet",
-      "description": "Tap the + button above to start saving."
+      "title": "No savings missions yet",
+      "description": "Create your first target: emergency fund, a trip, or a new phone.",
+      "action": "+ New mission"
     }
   },
   "debts": {
     "empty": {
       "title": "No debts or receivables yet",
-      "description": "Track loans so you never forget who owes whom."
+      "description": "Track loans so you never forget who owes whom.",
+      "action": "+ Add debt"
+    }
+  },
+  "nav": {
+    "main": "Main navigation",
+    "base": "Base",
+    "wallet": "Wallet",
+    "log": "Log",
+    "quest": "Quest",
+    "menu": "Menu",
+    "new": "New entry",
+    "budgets": "Budget shields",
+    "goals": "Savings missions",
+    "debts": "Debts",
+    "recurring": "Recurring",
+    "categories": "Categories",
+    "planner": "Planner",
+    "statistics": "Statistics",
+    "scanner": "Scan receipt",
+    "advisor": "Ask Koin",
+    "settings": "Settings",
+    "reminders": "Reminders"
+  },
+  "menu": {
+    "title": "Menu",
+    "description": "Every Koin feature lives here.",
+    "features": "Features",
+    "system": "System",
+    "noReminders": "All good. Nothing to remind you about.",
+    "reminderSettings": "Reminder settings",
+    "enableNotifications": "Turn on notifications",
+    "logout": "Log out",
+    "themeLight": "Day",
+    "themeDark": "Night",
+    "themeSystem": "Auto",
+    "hint": {
+      "budgets": "Limits per category",
+      "goals": "Targets & savings",
+      "debts": "Owed & lent",
+      "recurring": "Automatic schedule",
+      "categories": "Icons & colors",
+      "planner": "Monthly plan",
+      "statistics": "Calendar, 50/30/20",
+      "scanner": "Photo to entry",
+      "advisor": "AI chat",
+      "settings": "Profile, payday, data"
+    }
+  },
+  "quest": {
+    "title": "Quest",
+    "description": "Keep recording, keep leveling up.",
+    "level": "Level {level}",
+    "toNext": "{xp} XP to LV {level}",
+    "daily": "Daily quest",
+    "weekly": "Record 7 days in a row",
+    "streakNone": "Start a streak with one entry today.",
+    "streakGoing": "{days}-day streak. Don't break it!",
+    "streakDone": "{days}-day streak. Quest complete!",
+    "today": "Today",
+    "recordOne": "Record 1 transaction",
+    "keepHp": "Stay within today's allowance",
+    "keepShields": "Keep every budget shield intact",
+    "done": "Done",
+    "todo": "Not yet",
+    "goals": "Savings missions",
+    "goalsEmpty": "No missions yet. Create your first savings goal!",
+    "goalNew": "New mission",
+    "goalLeft": "{amount} to go",
+    "goalDone": "Reached!",
+    "howTitle": "How to earn XP",
+    "howRecord": "Every entry",
+    "howStreak": "Every 7 days in a row"
+  },
+  "planner": {
+    "empty": {
+      "title": "No plan yet",
+      "description": "Create your first monthly plan: income, bills, savings, then the rest.",
+      "action": "+ New month"
     }
   }
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Share, PlusSquare, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/common/Panel";
 import { INSTALL_PROMPT_EVENT } from "@/components/providers/PwaRegister";
 
 type Mode = "installed" | "prompt" | "ios" | "manual";
@@ -34,40 +34,26 @@ export function InstallCard({ className }: { className?: string }) {
   };
 
   return (
-    <section className={className}>
-      <h2 className="font-display text-xl font-semibold">Pasang Koin di HP</h2>
+    <Panel tone="sky" label="Pasang Koin di HP" className={className}>
       {mode === "installed" ? (
-        <p className="mt-2 flex items-center gap-2 text-sm font-bold text-income">
-          <CheckCircle2 className="h-4 w-4" strokeWidth={3} /> Koin sudah terpasang di perangkat ini.
-        </p>
+        <p className="mt-2 text-income">&gt; Koin sudah terpasang di perangkat ini</p>
       ) : (
-        <>
-          <p className="mt-1 text-[13px] font-bold text-muted-foreground">
-            Buka Koin dari layar utama seperti aplikasi biasa — layar penuh, lebih cepat, dan ada pintasan Catat cepat.
-          </p>
+        <div className="mt-2 space-y-3 text-sm normal-case leading-tight">
+          <p className="text-muted-foreground">Buka Koin dari layar utama seperti aplikasi biasa: layar penuh, lebih cepat, dan ada pintasan Catat cepat.</p>
           {mode === "prompt" && (
-            <Button onClick={install} className="mt-3">
-              <Download className="mr-2 h-4 w-4" strokeWidth={3} /> Pasang Koin
+            <Button onClick={install} className="mb-1">
+              Pasang Koin
             </Button>
           )}
           {mode === "ios" && (
-            <ol className="mt-3 space-y-1.5 text-sm font-bold">
-              <li className="flex items-center gap-2">
-                1. Buka di Safari, ketuk <Share className="h-4 w-4" strokeWidth={2.5} aria-label="Bagikan" />
-              </li>
-              <li className="flex items-center gap-2">
-                2. Pilih <PlusSquare className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> “Tambahkan ke Layar Utama”
-              </li>
+            <ol className="space-y-1">
+              <li>1. Buka di Safari, ketuk tombol Bagikan</li>
+              <li>2. Pilih “Tambahkan ke Layar Utama”</li>
             </ol>
           )}
-          {mode === "manual" && (
-            <p className="mt-3 text-sm font-bold">
-              Di Chrome HP: buka menu ⋮ lalu pilih <span className="font-black">“Instal aplikasi”</span> atau{" "}
-              <span className="font-black">“Tambahkan ke layar utama”</span>.
-            </p>
-          )}
-        </>
+          {mode === "manual" && <p>Di Chrome HP: buka menu titik tiga, lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.</p>}
+        </div>
       )}
-    </section>
+    </Panel>
   );
 }
