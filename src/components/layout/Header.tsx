@@ -57,14 +57,14 @@ export function Header() {
             <Menu className="h-5 w-5" strokeWidth={2.5} />
           </button>
           <Link href="/dashboard" className="flex items-center gap-2">
-            <Mascot size={36} motion="blink" />
+            <Mascot size={32} motion="blink" />
             <span className="font-display text-2xl font-bold">Koin</span>
           </Link>
         </div>
 
         {/* Desktop: date + page title */}
         <div className="hidden min-w-0 flex-col lg:flex">
-          <span className="text-xs font-black uppercase tracking-[0.1em] text-muted-foreground">{today}</span>
+          <span className="font-pixel text-[9px] uppercase text-muted-foreground">{today}</span>
           <h1 className="truncate font-display text-[30px] font-bold leading-tight">{pageTitleFor(pathname)}</h1>
         </div>
 

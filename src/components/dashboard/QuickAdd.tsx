@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Zap, Star, X, ChevronDown, Check } from "lucide-react";
+import { Star, X, ChevronDown, Check } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toDateStr } from "@/lib/payday";
 import { useRefreshData } from "@/hooks/use-refresh-data";
@@ -19,7 +19,6 @@ import {
   type QuickHistory,
 } from "@/lib/quick-add";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface QuickAddProps {
@@ -35,7 +34,7 @@ const DISMISSED_KEY = "koin-dismissed-suggestions";
 /** Kunci yang sama dengan id saran di frequentEntries. */
 const suggestionKey = (f: Pick<QuickFavorite, "type" | "note" | "amount" | "accountId">) =>
   `${f.type}|${f.note.trim().toLowerCase()}|${f.amount}|${f.accountId}`;
-const chip = "inline-flex h-8 items-center gap-1 rounded-full border-2 px-3 text-xs font-black";
+const chip = "inline-flex h-8 items-center gap-1 border-2 px-3 text-xs font-bold";
 
 /** Kartu "Catat cepat" di Dashboard: ketik sekali → transaksi, plus tombol favorit sekali klik. */
 export function QuickAdd({ accounts, categories, history, initialFavorites, className }: QuickAddProps) {
@@ -143,7 +142,7 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
   const ofType = categories.filter((c) => c.type === (draft?.type ?? "expense"));
 
   return (
-    <section className={cn("rounded-cartoon border-3 border-line bg-card p-4 shadow-cartoon sm:p-5", className)}>
+    <section className={cn("border-3 border-line bg-card p-4 shadow-cartoon sm:p-5", className)}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -151,26 +150,30 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
         }}
         className="flex items-center gap-2.5"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2.5 border-ink bg-cartoon-yellow text-ink">
-          <Zap className="h-5 w-5" strokeWidth={2.5} />
-        </span>
         <label className="sr-only" htmlFor="quick-add">
           Catat cepat
         </label>
-        <Input
-          id="quick-add"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setOverride({});
-          }}
-          placeholder="Catat cepat: angkot 7rb tunai, kopi 14rb gopay, +gaji 3jt bca"
-          autoComplete="off"
-          className="h-11 flex-1"
-        />
+        {/* Kolom perintah ala terminal game: "> angkot 7rb tunai" */}
+        <div className="flex h-11 min-w-0 flex-1 items-center gap-1.5 bg-ink px-3 shadow-[inset_0_0_0_2px_#5ad1ff] focus-within:shadow-[inset_0_0_0_2px_#ffd23f]">
+          <span aria-hidden="true" className="font-display text-2xl leading-none text-cartoon-sky">
+            &gt;
+          </span>
+          <input
+            id="quick-add"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setOverride({});
+            }}
+            placeholder="angkot 7rb tunai, kopi 14rb gopay, +gaji 3jt bca"
+            autoComplete="off"
+            className="peer h-full min-w-0 flex-1 bg-transparent font-display text-xl text-cream caret-cartoon-yellow outline-none placeholder:text-cream/45"
+          />
+          {!text && <span aria-hidden="true" className="h-5 w-2.5 shrink-0 bg-cartoon-sky peer-focus:hidden motion-safe:animate-koin-cursor" />}
+        </div>
         <Button type="submit" disabled={!draft?.amount || saving === "draft"} className="h-11 shrink-0">
           <Check className="h-5 w-5 sm:mr-1.5" strokeWidth={3} />
-          <span className="hidden sm:inline">Simpan</span>
+          <span className="hidden font-pixel text-[9px] uppercase sm:inline">Simpan</span>
         </Button>
       </form>
 

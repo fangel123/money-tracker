@@ -42,6 +42,7 @@ export default async function DashboardPage({
     { data: categories },
     { data: debts },
     { data: profile },
+    { count: transactionCount },
   ] = await Promise.all([
     supabase
       .from("transactions")
@@ -56,6 +57,8 @@ export default async function DashboardPage({
     supabase.from("categories").select("*").eq("user_id", user.id).eq("is_active", true),
     supabase.from("debts").select("*").eq("user_id", user.id).eq("status", "active"),
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
+    // Untuk XP Koin Quest: hitung saja, tanpa mengambil barisnya
+    supabase.from("transactions").select("id", { count: "exact", head: true }).eq("user_id", user.id),
   ]);
 
   // Hitung "spent" tiap budget dari transaksi expense sepanjang tahun ini,
@@ -106,6 +109,7 @@ export default async function DashboardPage({
       debtReminders={reminderPrefs.debt ? debtReminders : []}
       payday={readPayday(user.user_metadata)}
       favorites={readFavorites(user.user_metadata)}
+      transactionCount={transactionCount ?? null}
     />
   );
 }

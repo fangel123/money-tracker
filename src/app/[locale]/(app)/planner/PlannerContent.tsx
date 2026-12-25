@@ -39,7 +39,7 @@ function guessNextMonthTitle(currentTitle: string): string {
   return `${currentTitle} (Lanjutan)`;
 }
 
-const GROUP_COLORS: Record<string, string> = { income: "#9be7c4", wajib: "#c9b6ff", tabungan: "#8fd3ff", kebutuhan: "#ffb86b" };
+const GROUP_COLORS: Record<string, string> = { income: "#7ef0c8", wajib: "#b49cff", tabungan: "#5ad1ff", kebutuhan: "#ff9f43" };
 
 export function PlannerContent({ user, initialPlanners, initialItems, accounts, categories }: any) {
   const [activeTab, setActiveTab] = useState(initialPlanners[0]?.id || "new");
@@ -245,8 +245,8 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
     return (
       <div>
         <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground">
-            <span className="h-3.5 w-3.5 rounded-[5px] border-2 border-ink" style={{ background: GROUP_COLORS[catKey] }} />
+          <h2 className="flex items-center gap-2 font-pixel text-[9px] uppercase text-muted-foreground">
+            <span className="h-3.5 w-3.5 rounded-none border-2 border-ink" style={{ background: GROUP_COLORS[catKey] }} />
             {catName}
           </h2>
           <button
@@ -385,7 +385,7 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
 
       {!activePlanner ? (
         <div className="flex flex-col items-center justify-center rounded-cartoon border-3 border-line bg-card py-14 text-center shadow-cartoon animate-in fade-in">
-          <LiveMascot size={88} mood="sleepy" className="mb-3 -rotate-6" />
+          <LiveMascot size={80} mood="sleepy" className="mb-3" />
           <h2 className="font-display text-xl font-semibold">Belum ada Rencana</h2>
           <p className="text-muted-foreground text-sm mt-2 max-w-sm mx-auto">
             Buat tab bulan baru untuk mulai merencanakan pengeluaran Anda.
@@ -422,12 +422,12 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
           {/* Summaries (mobile) */}
           <div className="grid grid-cols-3 gap-3 lg:hidden">
             {[
-              { label: "Pemasukan", value: formatCurrency(totalIncome), color: "#9be7c4" },
-              { label: "Pengeluaran", value: formatCurrency(totalExpense), color: "#ff9ebb" },
-              { label: "Sisa proyeksi", value: `${sisa >= 0 ? "+" : ""}${formatCurrency(sisa)}`, color: sisa >= 0 ? "#ffd447" : "#ff5c7a" },
+              { label: "Pemasukan", value: formatCurrency(totalIncome), color: "#7ef0c8" },
+              { label: "Pengeluaran", value: formatCurrency(totalExpense), color: "#ff6fa1" },
+              { label: "Sisa proyeksi", value: `${sisa >= 0 ? "+" : ""}${formatCurrency(sisa)}`, color: sisa >= 0 ? "#ffd23f" : "#ff4f6d" },
             ].map((card) => (
-              <div key={card.label} className="min-w-0 rounded-[22px] border-3 border-line p-3.5 text-ink shadow-cartoon lg:p-5" style={{ background: card.color }}>
-                <p className="truncate text-[10px] font-black uppercase tracking-wider lg:text-xs">{card.label}</p>
+              <div key={card.label} className="min-w-0 rounded-none border-3 border-line p-3.5 text-ink shadow-cartoon lg:p-5" style={{ background: card.color }}>
+                <p className="truncate font-pixel text-[7px] uppercase lg:text-[9px]">{card.label}</p>
                 <p className="mt-1 break-words font-display text-[15px] font-bold leading-tight sm:text-lg lg:text-[28px]">{card.value}</p>
               </div>
             ))}
@@ -446,11 +446,11 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
             <section className="rounded-cartoon border-3 border-line bg-cartoon-lilac p-5 text-ink shadow-cartoon-lg">
               <div className="grid grid-cols-2 gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black uppercase tracking-[0.08em]">Rencana masuk</p>
+                  <p className="font-pixel text-[8px] uppercase">Rencana masuk</p>
                   <p className="mt-1.5 truncate font-display text-[26px] font-bold leading-none">{compact(totalIncome)}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black uppercase tracking-[0.08em]">Rencana keluar</p>
+                  <p className="font-pixel text-[8px] uppercase">Rencana keluar</p>
                   <p className="mt-1.5 truncate font-display text-[26px] font-bold leading-none">{compact(totalExpense)}</p>
                 </div>
               </div>
@@ -461,8 +461,8 @@ export function PlannerContent({ user, initialPlanners, initialItems, accounts, 
               <div className="mt-3 flex items-center gap-2.5">
                 <CartoonBar
                   percent={activeItems.length ? (doneCount / activeItems.length) * 100 : 0}
-                  color="#1e1b18"
-                  className="h-4 border-ink bg-white"
+                  color="#5ce07a"
+                  className="h-4"
                 />
                 <span className="shrink-0 text-[13px] font-black">
                   {doneCount}/{activeItems.length} beres

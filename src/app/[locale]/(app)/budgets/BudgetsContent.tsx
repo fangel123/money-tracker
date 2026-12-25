@@ -22,7 +22,7 @@ import { CategorySticker } from "@/components/common/CategorySticker";
 import { PageHeader } from "@/components/common/PageHeader";
 import { HeroCard, CartoonBar } from "@/components/common/HeroCard";
 import { StatCard } from "@/components/common/StatCard";
-import { Jar } from "@/components/common/Jar";
+import { Shield } from "@/components/common/Shield";
 import { MascotBubble } from "@/components/common/MascotBubble";
 import type { MascotMood } from "@/components/common/Mascot";
 
@@ -141,15 +141,15 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
   const nameOf = (b: Budget) => b.category?.name || "Kategori";
   const budgetLines =
     filteredBudgets.length === 0
-      ? ["Belum ada toples budget. Bikin satu, yuk!", "Mulai dari yang paling sering jajan, misalnya Makan."]
+      ? ["Belum ada perisai budget. Bikin satu, yuk!", "Mulai dari yang paling sering jajan, misalnya Makan."]
       : [
           over.length > 0
-            ? `Toples ${nameOf(over[0].b)} jebol ${formatCurrency(Number(over[0].b.spent || 0) - Number(over[0].b.amount), "IDR", locale)}.`
+            ? `Perisai ${nameOf(over[0].b)} pecah, lewat ${formatCurrency(Number(over[0].b.spent || 0) - Number(over[0].b.amount), "IDR", locale)}.`
             : near.length > 0
-              ? `Toples ${nameOf(near[0].b)} tinggal ${formatCurrency(Math.max(0, Number(near[0].b.amount) - Number(near[0].b.spent || 0)), "IDR", locale)}. Pelan-pelan, ya!`
-              : `Semua toples masih aman. Paling banyak terpakai: ${nameOf(worst.b)} (${Math.round(worst.pct)}%).`,
+              ? `Perisai ${nameOf(near[0].b)} tinggal ${formatCurrency(Math.max(0, Number(near[0].b.amount) - Number(near[0].b.spent || 0)), "IDR", locale)}. Pelan-pelan, ya!`
+              : `Semua perisai masih utuh. Paling banyak terpakai: ${nameOf(worst.b)} (${Math.round(worst.pct)}%).`,
           `Total sisa ${formatCurrency(totalRemaining, "IDR", locale)}, kira-kira ${formatCurrency(Math.floor(totalRemaining / daysLeft), "IDR", locale)} per hari.`,
-          "Batas tiap toples bisa diubah lewat tombol titik tiga.",
+          "Batas tiap perisai bisa diubah lewat tombol titik tiga.",
         ];
 
   const periodPills = (
@@ -190,23 +190,27 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
       {/* Summary Card */}
       {filteredBudgets.length > 0 && (
         <HeroCard
-          color="#ffd447"
+          color="#ffd23f"
           label={`Total budget ${t(`list.${currentPeriod}`).toLowerCase()}`}
           value={formatCurrency(totalBudgetSpent, "IDR", locale)}
           className="lg:hidden"
           aside={
-            <Jar
+            <Shield
               ratio={totalBudgetAmount > 0 ? totalRemaining / totalBudgetAmount : 0}
               broken={totalBudgetProgress > 100}
               label={`Total sisa budget ${Math.round(totalBudgetAmount > 0 ? (totalRemaining / totalBudgetAmount) * 100 : 0)}%`}
-              className="w-20"
+              color="#ffd23f"
+              className="w-16"
             />
           }
         >
-          <p className="mt-1.5 text-sm font-extrabold">dari total {formatCurrency(totalBudgetAmount, "IDR", locale)}</p>
+          <p className="mt-1.5 text-sm font-semibold text-muted-foreground">terpakai dari total {formatCurrency(totalBudgetAmount, "IDR", locale)}</p>
           <div className="mt-4 flex items-center gap-3">
-            <CartoonBar percent={totalBudgetProgress} color={totalBudgetProgress > 100 ? "#ff5c7a" : "#ffffff"} className="border-ink bg-cream" />
-            <span className="text-sm font-black">{Math.round(totalBudgetProgress)}%</span>
+            <CartoonBar
+              percent={100 - totalBudgetProgress}
+              color={totalBudgetProgress >= 75 ? "#ff4f6d" : totalBudgetProgress >= 50 ? "#ffd23f" : "#5ce07a"}
+            />
+            <span className="shrink-0 font-display text-xl leading-none">{Math.max(0, Math.round(100 - totalBudgetProgress))}% sisa</span>
           </div>
         </HeroCard>
       )}
@@ -215,7 +219,7 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
       {filteredBudgets.length > 0 && (
         <div className="hidden gap-5 lg:grid lg:grid-cols-3">
           <StatCard
-            color="#ffd447"
+            color="#ffd23f"
             label="Total budget"
             value={formatCurrency(totalBudgetAmount, "IDR", locale)}
             note={`${filteredBudgets.length} kategori dianggarkan`}
@@ -229,7 +233,7 @@ export function BudgetsContent({ locale, userId, initialBudgets, initialCategori
             valueClassName={totalBudgetProgress > 100 ? "text-expense" : undefined}
           />
           <StatCard
-            color="#9be7c4"
+            color="#7ef0c8"
             label="Sisa"
             value={formatCurrency(totalRemaining, "IDR", locale)}
             note={`± ${formatCurrency(Math.floor(totalRemaining / daysLeft), "IDR", locale)} per hari`}
@@ -324,10 +328,10 @@ function BudgetCard({
   const remaining = budget.amount - spent;
 
   const status = isOverBudget
-    ? { label: "Lewat batas", color: "#ff5c7a" }
+    ? { label: "Lewat batas", color: "#ff4f6d" }
     : isNearLimit
-      ? { label: "Hampir habis", color: "#ffb86b" }
-      : { label: "Aman", color: "#9be7c4" };
+      ? { label: "Hampir habis", color: "#ff9f43" }
+      : { label: "Aman", color: "#7ef0c8" };
 
   return (
     <div className="flex flex-col gap-3 rounded-cartoon border-3 border-line bg-card p-5 shadow-cartoon">
@@ -372,21 +376,23 @@ function BudgetCard({
       </div>
 
       <div className="flex items-end gap-4">
-        <Jar
+        <Shield
           ratio={budget.amount > 0 ? Math.max(remaining, 0) / budget.amount : 0}
           broken={isOverBudget}
-          fill={isNearLimit ? "#ffb86b" : budget.category?.color ? `color-mix(in srgb, ${budget.category.color} 60%, #ffffff)` : "#ffd447"}
-          lid={budget.category?.color || "#ffb86b"}
-          coins={false}
-          label={`Toples ${budget.category?.name || "Kategori"}, sisa ${Math.max(0, Math.round(100 - progress))}%`}
-          className="w-[68px]"
+          color={isNearLimit ? "#ff9f43" : budget.category?.color || "#5ad1ff"}
+          label={isOverBudget ? `Perisai ${budget.category?.name || "Kategori"} pecah` : `Perisai ${budget.category?.name || "Kategori"}, sisa ${Math.max(0, Math.round(100 - progress))}%`}
+          className="w-14"
         />
-        <div className="min-w-0 flex-1 pb-1">
-          <p className="text-xs font-black uppercase tracking-[0.08em] text-muted-foreground">{isOverBudget ? "Jebol" : "Sisa"}</p>
-          <p className={cn("font-display text-[28px] font-bold leading-none", isOverBudget && "text-expense")}>
+        <div className="min-w-0 flex-1 pb-0.5">
+          <p className={cn("font-pixel text-[9px] uppercase", isOverBudget ? "text-expense" : "text-muted-foreground")}>
+            {isOverBudget ? "Perisai pecah!" : "Sisa perisai"}
+          </p>
+          <p className={cn("mt-1 font-display text-[28px] leading-none", isOverBudget && "text-expense")}>
+            {isOverBudget ? "−" : ""}
             {formatCurrency(Math.abs(remaining), "IDR", locale)}
           </p>
-          <p className="mt-1 text-[13px] font-extrabold text-muted-foreground">
+          <CartoonBar percent={100 - progress} color={isOverBudget ? "#ff4f6d" : isNearLimit ? "#ff9f43" : budget.category?.color || "#5ad1ff"} className="mt-2 h-3.5" />
+          <p className="mt-1.5 text-[13px] font-semibold text-muted-foreground">
             terpakai {formatCurrency(spent, "IDR", locale)} dari {formatCurrency(budget.amount, "IDR", locale)} ({Math.round(progress)}%)
           </p>
         </div>
@@ -434,7 +440,7 @@ function BudgetForm({
   return (
     <form id="budget-form" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.categoryLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.categoryLabel")}</Label>
         <Select
           value={watch("category_id")}
           onValueChange={(value) => setValue("category_id", value)}
@@ -457,7 +463,7 @@ function BudgetForm({
       </div>
 
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.amountLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.amountLabel")}</Label>
         <Input
           {...register("amount", { valueAsNumber: true })}
           type="number"
@@ -469,7 +475,7 @@ function BudgetForm({
       </div>
 
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.periodLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.periodLabel")}</Label>
         <Select
           value={watch("period")}
           onValueChange={(value) => setValue("period", value as "weekly" | "monthly" | "yearly")}
@@ -486,7 +492,7 @@ function BudgetForm({
       </div>
 
       <div>
-        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("form.startDateLabel")}</Label>
+        <Label className="font-pixel text-[9px] uppercase text-muted-foreground">{t("form.startDateLabel")}</Label>
         <Input
           {...register("start_date")}
           type="date"

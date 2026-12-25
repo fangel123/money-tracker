@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { PX, pixelRects } from "@/components/common/pixel";
 
 export type MascotMood = "happy" | "worried" | "sleepy" | "celebrate";
 
@@ -6,20 +7,50 @@ interface MascotProps {
   size?: number;
   mood?: MascotMood;
   /**
-   * none: diam (default). blink: hanya berkedip & cincin berputar — aman untuk logo kecil.
-   * full: berkedip + gerak sesuai mood (melayang, gemetar, napas tidur, loncat) + keringat/zzz.
-   * Semua gerak mati otomatis kalau "kurangi gerakan" aktif di perangkat.
+   * none: diam (default). blink: hanya berkedip — aman untuk logo kecil.
+   * full: berkedip + gerak sprite sesuai mood (lompat kecil, gemetar, napas tidur, loncat girang)
+   * plus keringat / zzz / kilau. Semua gerak mati otomatis kalau "kurangi gerakan" aktif.
    */
   motion?: "none" | "blink" | "full";
   className?: string;
 }
 
-const MOUTH: Record<MascotMood, string> = {
-  happy: "M34 53 Q42 61 50 53",
-  worried: "M36 56 Q42 51 48 56",
-  sleepy: "M38 55 h8",
-  celebrate: "M33 51 Q42 66 51 51 Z",
+/** Koin 16×16: o garis, Y emas, H kilap, D bayangan. */
+const BODY = [
+  ".....oooooo.....",
+  "...ooYYYYYYoo...",
+  "..oYHHYYYYYYYo..",
+  ".oYHHYYYYYYYYDo.",
+  ".oYHYYYYYYYYYDo.",
+  "oYHYYYYYYYYYYYDo",
+  "oYYYYYYYYYYYYYDo",
+  "oYYYYYYYYYYYYYDo",
+  "oYYYYYYYYYYYYYDo",
+  "oYYYYYYYYYYYYYDo",
+  "oYYYYYYYYYYYYDDo",
+  ".oYYYYYYYYYYYDo.",
+  ".oDYYYYYYYYYDDo.",
+  "..oDDYYYYYDDDo..",
+  "...ooDDDDDDoo...",
+  ".....oooooo.....",
+];
+const PALETTE = { o: PX.ink, Y: PX.coin, H: PX.shine, D: PX.shade };
+
+type Cell = [x: number, y: number, w?: number, h?: number, color?: string];
+const draw = (cells: Cell[], key: string) =>
+  cells.map(([x, y, w = 1, h = 1, color = PX.ink], i) => <rect key={`${key}${i}`} x={x} y={y} width={w} height={h} fill={color} />);
+
+const EYES_OPEN: Cell[] = [[5, 6, 1, 2], [10, 6, 1, 2]];
+const EYES_SHUT: Cell[] = [[4, 7, 3, 1], [9, 7, 3, 1]];
+const EYES_HAPPY: Cell[] = [[5, 6], [4, 7], [6, 7], [10, 6], [9, 7], [11, 7]];
+const CHEEKS: Cell[] = [[3, 9, 2, 1, PX.pink], [11, 9, 2, 1, PX.pink]];
+const MOUTH: Record<MascotMood, Cell[]> = {
+  happy: [[6, 9], [9, 9], [7, 10, 2, 1]],
+  worried: [[7, 9, 2, 1], [6, 10], [9, 10]],
+  sleepy: [[7, 10, 2, 1]],
+  celebrate: [[6, 9, 4, 1], [6, 10], [7, 10, 2, 1, PX.red], [9, 10], [7, 11, 2, 1]],
 };
+const BROWS_WORRIED: Cell[] = [[4, 4, 2, 1], [10, 4, 2, 1]];
 
 const MOOD_MOTION: Record<MascotMood, string> = {
   happy: "motion-safe:animate-koin-bob",
@@ -28,73 +59,53 @@ const MOOD_MOTION: Record<MascotMood, string> = {
   celebrate: "motion-safe:animate-koin-hop",
 };
 
-/** Koin, the app's coin mascot. Decorative only. */
-export function Mascot({ size = 84, mood = "happy", motion = "none", className }: MascotProps) {
-  const moving = motion !== "none";
-  const sleeping = mood === "sleepy";
-  // Kedip & putar harus berpusat di elemen SVG-nya sendiri, bukan di pojok kanvas
-  const selfCenter = "[transform-box:fill-box] [transform-origin:center]";
+/** Koin, maskot sprite 8-bit aplikasi. Dekoratif saja. */
+export function Mascot({ size = 80, mood = "happy", motion = "none", className }: MascotProps) {
+  const full = motion === "full";
+  const blinks = motion !== "none" && mood !== "sleepy" && mood !== "celebrate";
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 84 84"
-      fill="none"
+      viewBox="0 0 16 16"
+      shapeRendering="crispEdges"
       aria-hidden="true"
-      className={cn("shrink-0 overflow-visible", motion === "full" && ["origin-bottom", MOOD_MOTION[mood]], className)}
+      className={cn("shrink-0 overflow-visible", full && MOOD_MOTION[mood], className)}
     >
-      <circle cx="42" cy="44" r="32" fill="#ffd447" stroke="#1e1b18" strokeWidth="3.5" />
-      <circle
-        cx="42"
-        cy="44"
-        r="24"
-        fill="none"
-        stroke="#e8a900"
-        strokeWidth="3"
-        strokeDasharray="4 5"
-        className={cn(moving && selfCenter, moving && "motion-safe:animate-koin-spin")}
-      />
-      {sleeping ? (
-        <g stroke="#1e1b18" strokeWidth="3" strokeLinecap="round">
-          <path d="M28 39 q4 3 8 0" />
-          <path d="M48 39 q4 3 8 0" />
-        </g>
+      {pixelRects(BODY, PALETTE, "b")}
+      {mood !== "sleepy" && draw(CHEEKS, "c")}
+      {mood === "worried" && draw(BROWS_WORRIED, "w")}
+
+      {mood === "sleepy" ? (
+        draw(EYES_SHUT, "s")
       ) : (
         <>
-          <ellipse cx="32" cy="38" rx="4.5" ry="4.5" fill="#1e1b18" className={cn(moving && selfCenter, moving && "motion-safe:animate-koin-blink")} />
-          <ellipse cx="52" cy="38" rx="4.5" ry="4.5" fill="#1e1b18" className={cn(moving && selfCenter, moving && "motion-safe:animate-koin-blink")} />
-          <circle cx="33.5" cy="36.5" r="1.4" fill="#ffffff" />
-          <circle cx="53.5" cy="36.5" r="1.4" fill="#ffffff" />
+          <g className={cn(blinks && "motion-safe:animate-koin-blink")}>{draw(mood === "celebrate" ? EYES_HAPPY : EYES_OPEN, "e")}</g>
+          {/* Kedip: mata terbuka hilang sekejap, garis mata tertutup muncul */}
+          {blinks && <g className="opacity-0 motion-safe:animate-koin-blink-shut">{draw(EYES_SHUT, "k")}</g>}
         </>
       )}
-      <ellipse cx="25" cy="48" rx="4.5" ry="3" fill="#ff9ebb" />
-      <ellipse cx="59" cy="48" rx="4.5" ry="3" fill="#ff9ebb" />
-      <path
-        d={MOUTH[mood]}
-        stroke="#1e1b18"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill={mood === "celebrate" ? "#ff5c7a" : "none"}
-      />
-      {motion === "full" && mood === "worried" && (
-        <path
-          d="M71 16 q4 7 0 10 q-4 -3 0 -10z"
-          fill="#8fd3ff"
-          stroke="#1e1b18"
-          strokeWidth="2"
-          className="motion-safe:animate-koin-drip"
-        />
+      {draw(MOUTH[mood], "m")}
+
+      {/* Efek mood: keringat, zzz, kilau */}
+      {full && mood === "worried" && (
+        <g className="motion-safe:animate-koin-drip">{draw([[15, 1, 1, 1, PX.cyan], [14, 2, 3, 2, PX.cyan], [14, 2, 1, 1, PX.white]], "d")}</g>
       )}
-      {motion === "full" && sleeping && (
-        <g fill="#1e1b18" fontWeight="700" fontFamily="var(--font-fredoka), sans-serif">
-          <text x="62" y="18" fontSize="10" className="motion-safe:animate-koin-zzz">
-            z
-          </text>
-          <text x="68" y="10" fontSize="8" className="motion-safe:animate-koin-zzz [animation-delay:0.8s]">
-            z
-          </text>
-        </g>
+      {full && mood === "sleepy" && (
+        <>
+          <g className="motion-safe:animate-koin-zzz">{draw([[13, -2, 3, 1], [15, -1], [14, 0], [13, 1, 3, 1]], "z")}</g>
+          <g className="motion-safe:animate-koin-zzz [animation-delay:1.2s]">{draw([[16, -6, 2, 1], [16, -5], [16, -4, 2, 1]], "y")}</g>
+        </>
+      )}
+      {full && mood === "celebrate" && (
+        <>
+          <g className="motion-safe:animate-koin-sparkle">
+            {draw([[-2, 2, 1, 3, PX.shine], [-3, 3, 3, 1, PX.shine], [17, 9, 1, 3, PX.cyan], [16, 10, 3, 1, PX.cyan]], "x")}
+          </g>
+          <g className="motion-safe:animate-koin-sparkle [animation-delay:0.3s]">
+            {draw([[16, 1, 1, 3, PX.pink], [15, 2, 3, 1, PX.pink], [-2, 12, 2, 2, PX.shine]], "q")}
+          </g>
+        </>
       )}
     </svg>
   );

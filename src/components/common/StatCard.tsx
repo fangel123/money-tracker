@@ -1,39 +1,32 @@
 import { cn } from "@/lib/utils";
-import { Sticker } from "@/components/common/Sticker";
 
 interface StatCardProps {
   label: React.ReactNode;
   value: React.ReactNode;
-  /** Optional fill color; without it the card uses the surface color. */
+  /** Warna bilah judul; tanpa warna bilahnya ikut warna permukaan. */
   color?: string;
   note?: React.ReactNode;
   icon?: React.ReactNode;
-  /** Value tone, e.g. "text-expense" for a negative number on a plain card. */
+  /** Warna angka, mis. "text-expense". */
   valueClassName?: string;
   className?: string;
 }
 
-/** Small summary card (label, big number, note) used in the desktop stat rows. */
+/** Kartu ringkasan kecil bergaya jendela game (label di bilah judul, angka besar di panel). */
 export function StatCard({ label, value, color, note, icon, valueClassName, className }: StatCardProps) {
   return (
-    <section
-      className={cn(
-        "flex min-w-0 flex-col justify-between gap-2 rounded-cartoon border-3 border-line px-5 py-4",
-        color ? "text-ink shadow-cartoon-lg" : "bg-card shadow-cartoon",
-        className
-      )}
-      style={color ? { background: color } : undefined}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-black uppercase tracking-[0.1em]">{label}</span>
-        {icon && (
-          <Sticker color={color ?? "#ffd447"} size="sm" tilt={4}>
-            {icon}
-          </Sticker>
-        )}
+    <section className={cn("flex min-w-0 flex-col border-3 border-line bg-card shadow-cartoon", className)}>
+      <div
+        className={cn("flex items-center justify-between gap-2 border-b-3 border-line px-4 py-1.5", color ? "text-ink" : "bg-secondary")}
+        style={color ? { background: color } : undefined}
+      >
+        <span className="min-w-0 font-pixel text-[8px] uppercase leading-normal">{label}</span>
+        {icon && <span className="shrink-0 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:stroke-[2.5]">{icon}</span>}
       </div>
-      <div className={cn("truncate font-display text-[30px] font-bold leading-none xl:text-[34px]", !color && valueClassName)}>{value}</div>
-      {note && <p className={cn("text-[13px] font-extrabold", !color && "text-muted-foreground")}>{note}</p>}
+      <div className="flex flex-1 flex-col justify-between gap-2 px-4 py-3">
+        <div className={cn("truncate font-display text-[30px] leading-none xl:text-[34px]", valueClassName)}>{value}</div>
+        {note && <p className="text-[13px] font-semibold text-muted-foreground">{note}</p>}
+      </div>
     </section>
   );
 }

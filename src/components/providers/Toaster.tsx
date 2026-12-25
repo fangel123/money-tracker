@@ -15,10 +15,10 @@ export function Toaster() {
           background: "rgb(var(--card))",
           color: "rgb(var(--foreground))",
           border: "3px solid rgb(var(--line))",
-          borderRadius: "18px",
+          borderRadius: 0,
           boxShadow: "4px 4px 0 rgb(var(--line))",
-          fontFamily: "var(--font-nunito)",
-          fontWeight: 800,
+          fontFamily: "var(--font-digits), var(--font-body)",
+          fontWeight: 600,
         },
         // Warna kartun dengan teks tinta supaya tetap terbaca di mode terang & gelap
         classNames: {

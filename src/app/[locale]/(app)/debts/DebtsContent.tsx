@@ -215,7 +215,7 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
               ? `${dueSoon[0].name} jatuh tempo ${new Date(dueSoon[0].due_date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}.`
               : "Belum ada yang jatuh tempo minggu ini. Aman!",
           `Total utangmu ${formatCurrency(totalPayable)}, piutangmu ${formatCurrency(totalReceivable)}.`,
-          "Tiap kali bayar, toples utangnya makin kosong.",
+          "Tiap kali bayar, ramuan utangnya makin surut.",
         ];
 
   const renderDebt = (debt: any) => {
@@ -223,10 +223,10 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
     const isPayable = debt.type === "payable";
     const isPaid = debt.status === "paid";
     const isOverdue = !isPaid && !!debt.due_date && debt.due_date < today;
-    const tint = isPayable ? "#ff9ebb" : "#9be7c4";
+    const tint = isPayable ? "#ff6fa1" : "#7ef0c8";
 
     return (
-      <div key={debt.id} className="flex flex-col gap-2.5 rounded-[20px] border-2.5 border-line bg-background px-4 py-3.5">
+      <div key={debt.id} className="flex flex-col gap-2.5 rounded-none border-2.5 border-line bg-background px-4 py-3.5">
         <div className="flex items-center gap-2.5">
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-display text-[17px] font-semibold">{debt.name}</h3>
@@ -338,14 +338,14 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
       {/* Ringkasan (mobile) */}
       <div className="grid grid-cols-2 gap-4 lg:hidden">
         <section className="rounded-cartoon border-3 border-line bg-cartoon-pink p-4 text-ink shadow-cartoon">
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.08em]">
+          <div className="flex items-center gap-2 font-pixel text-[9px] uppercase">
             <TrendingDown className="h-4 w-4" strokeWidth={3} /> Kamu berutang
           </div>
           <div className="mt-2 font-display text-2xl font-bold leading-none">{formatCurrency(totalPayable)}</div>
           <p className="mt-1.5 text-xs font-extrabold">Harus dibayar</p>
         </section>
         <section className="rounded-cartoon border-3 border-line bg-cartoon-mint p-4 text-ink shadow-cartoon">
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.08em]">
+          <div className="flex items-center gap-2 font-pixel text-[9px] uppercase">
             <TrendingUp className="h-4 w-4" strokeWidth={3} /> Orang berutang
           </div>
           <div className="mt-2 font-display text-2xl font-bold leading-none">{formatCurrency(totalReceivable)}</div>
@@ -357,21 +357,21 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
       {/* Ringkasan (desktop) */}
       <div className="hidden gap-5 lg:grid lg:grid-cols-4">
         <StatCard
-          color="#ff9ebb"
+          color="#ff6fa1"
           label="Kamu berutang"
           value={formatCurrency(totalPayable)}
           note={`${active.filter((d) => d.type === "payable").length} utang aktif`}
           icon={<Coins />}
         />
         <StatCard
-          color="#9be7c4"
+          color="#7ef0c8"
           label="Orang berutang"
           value={formatCurrency(totalReceivable)}
           note={`${active.filter((d) => d.type === "receivable").length} piutang aktif`}
           icon={<HandCoins />}
         />
         <StatCard
-          color="#ffd447"
+          color="#ffd23f"
           label="Jatuh tempo 7 hari"
           value={`${dueSoon.length} tagihan`}
           note={<span className="block truncate">{dueSoon.length ? dueSoon.map((d) => d.name).join(" · ") : "Aman, tidak ada"}</span>}
@@ -386,15 +386,15 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
         </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
-          {column("Utang saya", "#ff9ebb", payables, statusFilter === "active" ? "Tidak ada utang aktif. Mantap!" : "Tidak ada utang di sini.")}
+          {column("Utang saya", "#ff6fa1", payables, statusFilter === "active" ? "Tidak ada utang aktif. Mantap!" : "Tidak ada utang di sini.")}
           {column(
             "Piutang",
-            "#9be7c4",
+            "#7ef0c8",
             receivables,
             statusFilter === "active" ? "Tidak ada piutang aktif." : "Tidak ada piutang di sini.",
             receivables.some((d) => d.status === "active") && (
-              <div className="mt-auto flex items-center gap-3 rounded-[18px] border-2.5 border-dashed border-line px-3.5 py-3">
-                <LiveMascot size={44} />
+              <div className="mt-auto flex items-center gap-3 rounded-none border-2.5 border-dashed border-line px-3.5 py-3">
+                <LiveMascot size={32} />
                 <p className="text-[13px] font-extrabold">Ingetin teman dengan sopan ya — tekan “Terima” saat uangnya sudah masuk.</p>
               </div>
             )
@@ -504,12 +504,12 @@ function DebtFormDialog({
         </DialogHeader>
         <form id="debt-form" onSubmit={handleSubmit(submit)} className="space-y-5 py-4">
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nama</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Nama</Label>
             <Input {...register("name")} placeholder="Pinjaman Bank / Nama Orang" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
             {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
           </div>
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Jenis</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Jenis</Label>
             <Select value={watch("type")} onValueChange={(v) => setValue("type", v as "payable" | "receivable")}>
               <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
                 <SelectValue />
@@ -522,12 +522,12 @@ function DebtFormDialog({
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Jumlah</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Jumlah</Label>
             <Input {...register("amount")} type="number" placeholder="0" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
             {errors.amount && <p className="mt-1 text-xs text-destructive">{errors.amount.message}</p>}
           </div>
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Jatuh Tempo (opsional)</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Jatuh Tempo (opsional)</Label>
             <Input {...register("due_date")} type="date" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
           </div>
         </form>
@@ -596,14 +596,14 @@ function PayDebtDialog({
         </DialogHeader>
         <form id="pay-debt-form" onSubmit={handleSubmit(submit)} className="py-4 space-y-4">
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Jumlah</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Jumlah</Label>
             <Input {...register("amount")} type="number" placeholder="0" autoFocus className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
             {errors.amount && <p className="mt-1 text-xs text-destructive">{errors.amount.message}</p>}
             {debt && <p className="mt-2 text-xs text-muted-foreground">Sisa saat ini: {formatCurrency(debt.remaining_amount)}</p>}
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">
               {isPayable ? "Bayar dari Akun" : "Terima ke Akun"}
             </Label>
             <Select value={watch("account_id")} onValueChange={(v) => setValue("account_id", v)}>
@@ -622,7 +622,7 @@ function PayDebtDialog({
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Kategori</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Kategori</Label>
             <Select value={watch("category_id")} onValueChange={(v) => setValue("category_id", v)}>
               <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
                 <SelectValue placeholder="Pilih kategori" />

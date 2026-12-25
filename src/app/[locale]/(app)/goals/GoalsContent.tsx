@@ -38,7 +38,7 @@ interface GoalsContentProps {
   categories: any[];
 }
 
-const GOAL_COLORS = ["#9be7c4", "#8fd3ff", "#c9b6ff", "#ffd447", "#ff9ebb", "#ffb86b"];
+const GOAL_COLORS = ["#7ef0c8", "#5ad1ff", "#b49cff", "#ffd23f", "#ff6fa1", "#ff9f43"];
 
 export function GoalsContent({ user, initialGoals, dbReady, accounts, categories }: GoalsContentProps) {
   const router = useRouter();
@@ -171,28 +171,28 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
         <div className="lg:grid lg:grid-cols-4 lg:gap-5">
         <section className="relative lg:col-span-2 flex items-center gap-4 overflow-hidden rounded-cartoon border-3 border-line bg-cartoon-mint p-5 text-ink shadow-cartoon-lg lg:p-6">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-black uppercase tracking-[0.1em]">Sudah terkumpul</p>
+            <p className="font-pixel text-[9px] uppercase">Sudah terkumpul</p>
             <p className="mt-1.5 font-display text-[40px] font-bold leading-none lg:text-[46px]">{formatCurrency(totalCurrent)}</p>
             <p className="mt-1.5 text-sm font-extrabold">
               dari total target {formatCurrency(totalTarget)} · {totalTarget > 0 ? Math.min(100, Math.round((totalCurrent / totalTarget) * 100)) : 0}%
             </p>
             <CartoonBar
-              className="mt-3 border-ink bg-cream"
-              color="#ffffff"
+              className="mt-3"
+              color="#ffd23f"
               percent={totalTarget > 0 ? Math.round((totalCurrent / totalTarget) * 100) : 0}
             />
           </div>
           <Jar
             ratio={totalTarget > 0 ? totalCurrent / totalTarget : 0}
             label={`Celengan semua impian, ${totalTarget > 0 ? Math.min(100, Math.round((totalCurrent / totalTarget) * 100)) : 0}% terisi`}
-            lid="#ff9ebb"
+            lid="#ff6fa1"
             className="mt-8 w-20 self-end lg:w-24"
-            topper={<LiveMascot size={44} mood={displayGoals.some((g) => Number(g.current_amount) >= Number(g.target_amount)) ? "celebrate" : "happy"} />}
+            topper={<LiveMascot size={32} mood={displayGoals.some((g) => Number(g.current_amount) >= Number(g.target_amount)) ? "celebrate" : "happy"} />}
           />
         </section>
         <StatCard
           className="hidden lg:flex"
-          color="#ffd447"
+          color="#ffd23f"
           label="Goal terdekat"
           value={<span className="text-[26px]">{nearestGoal ? nearestGoal.name : "—"}</span>}
           note={nearestGoal ? `${monthYear(nearestGoal.deadline)} · ${goalPercent(nearestGoal)}%` : "Belum ada tenggat"}
@@ -236,7 +236,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
                   </Sticker>
                   {isCompleted ? (
                     <span className="flex items-center gap-1.5">
-                      <Mascot size={36} mood="celebrate" motion="full" />
+                      <Mascot size={32} mood="celebrate" motion="full" />
                       <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-cartoon-lime px-2.5 py-0.5 text-xs font-black text-ink">
                         <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={3} /> Tercapai!
                       </span>
@@ -281,7 +281,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
             onClick={() => setShowForm(true)}
             className="hidden min-h-[220px] flex-col items-center justify-center gap-3 rounded-cartoon border-3 border-dashed border-line p-6 text-center transition-colors hover:bg-card lg:flex"
           >
-            <Sticker color="#c8f031" size="lg" tilt={-6}>
+            <Sticker color="#5ce07a" size="lg" tilt={-6}>
               <Plus />
             </Sticker>
             <span className="font-display text-lg font-semibold">Impian baru</span>
@@ -378,21 +378,21 @@ function GoalFormDialog({
         </DialogHeader>
         <form id="goal-form" onSubmit={handleSubmit(submit)} className="space-y-5 py-4">
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Nama Target</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Nama Target</Label>
             <Input {...register("name")} placeholder="Dana Darurat" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
             {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name.message}</p>}
           </div>
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Target Jumlah</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Target Jumlah</Label>
             <Input {...register("target_amount")} type="number" placeholder="0" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
             {errors.target_amount && <p className="mt-1 text-xs text-destructive">{errors.target_amount.message}</p>}
           </div>
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Sudah Terkumpul (opsional)</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Sudah Terkumpul (opsional)</Label>
             <Input {...register("current_amount")} type="number" placeholder="0" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
           </div>
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Target Tanggal (opsional)</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Target Tanggal (opsional)</Label>
             <Input {...register("deadline")} type="date" className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
           </div>
         </form>
@@ -459,13 +459,13 @@ function ContributeDialog({
         </DialogHeader>
         <form id="contribute-form" onSubmit={handleSubmit(submit)} className="py-4 space-y-4">
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Jumlah</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Jumlah</Label>
             <Input {...register("amount")} type="number" placeholder="0" autoFocus className="mt-1.5 h-12 rounded-xl bg-secondary border-line" />
             {errors.amount && <p className="mt-1 text-xs text-destructive">{errors.amount.message}</p>}
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Dari Akun</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Dari Akun</Label>
             <Select value={watch("account_id")} onValueChange={(v) => setValue("account_id", v)}>
               <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
                 <SelectValue placeholder="Pilih akun" />
@@ -482,7 +482,7 @@ function ContributeDialog({
           </div>
 
           <div>
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Kategori</Label>
+            <Label className="font-pixel text-[9px] uppercase text-muted-foreground">Kategori</Label>
             <Select value={watch("category_id")} onValueChange={(v) => setValue("category_id", v)}>
               <SelectTrigger className="w-full mt-1.5 rounded-xl h-12 border-line bg-secondary">
                 <SelectValue placeholder="Pilih kategori" />

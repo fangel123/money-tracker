@@ -33,7 +33,7 @@ export function BottomNav() {
 
           <Link
             href="/transactions/new"
-            className="-mt-9 flex h-[62px] w-[62px] -rotate-[4deg] items-center justify-center rounded-[22px] border-3 border-ink bg-cartoon-pink text-ink shadow-cartoon transition-transform hover:scale-105 active:translate-x-1 active:translate-y-1 active:shadow-none"
+            className="-mt-9 flex h-[62px] w-[62px] items-center justify-center rounded-none border-3 border-ink bg-cartoon-pink text-ink shadow-cartoon transition-transform hover:scale-105 active:translate-x-1 active:translate-y-1 active:shadow-none"
             aria-label="Tambah transaksi"
           >
             <Plus className="h-8 w-8" strokeWidth={3.5} />

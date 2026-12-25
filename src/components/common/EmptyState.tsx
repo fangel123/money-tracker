@@ -18,7 +18,7 @@ export function EmptyState({ titleKey, descriptionKey, actionKey, onAction, clas
 
   return (
     <div className={cn("flex flex-col items-center justify-center px-4 py-10 text-center", className)}>
-      <LiveMascot size={88} mood="sleepy" className="mb-3 -rotate-6" />
+      <LiveMascot size={80} mood="sleepy" className="mb-3" />
       <h3 className="font-display text-xl font-semibold text-foreground">{t(titleKey)}</h3>
       {descriptionKey && (
         <p className="mt-1 max-w-xs text-sm font-semibold text-muted-foreground">{t(descriptionKey)}</p>

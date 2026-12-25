@@ -135,7 +135,7 @@ export default function LoginPage() {
             <input
               type="checkbox"
               {...register("remember")}
-              className="h-5 w-5 rounded accent-[#c8f031]"
+              className="h-5 w-5 rounded accent-[#5ce07a]"
             />
             <span className="text-sm font-extrabold">Ingat saya</span>
           </label>
