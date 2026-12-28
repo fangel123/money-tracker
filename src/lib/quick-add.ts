@@ -81,7 +81,18 @@ const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
 
 export function parseQuickEntry(
   text: string,
-  { accounts, categories, history }: { accounts: QuickAccount[]; categories: QuickCategory[]; history: QuickHistory[] }
+  {
+    accounts,
+    categories,
+    history,
+    type: fixedType,
+  }: {
+    accounts: QuickAccount[];
+    categories: QuickCategory[];
+    history: QuickHistory[];
+    /** Kunci jenisnya (mis. Cek Dulu & Patungan selalu pengeluaran); tanpa ini ditebak dari teksnya. */
+    type?: QuickDraft["type"];
+  }
 ): QuickDraft | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
@@ -116,8 +127,8 @@ export function parseQuickEntry(
 
   const note = noteTokens.join(" ");
   const noteWords = words(note);
-  const type: "income" | "expense" =
-    trimmed.startsWith("+") || noteWords.some((w) => INCOME_WORDS.includes(w)) ? "income" : "expense";
+  const type: QuickDraft["type"] =
+    fixedType ?? (trimmed.startsWith("+") || noteWords.some((w) => INCOME_WORDS.includes(w)) ? "income" : "expense");
 
   // 1) Riwayat: transaksi bertipe sama yang catatannya paling mirip (kata pertama sama / banyak kata sama)
   let categoryId: string | null = null;

@@ -14,6 +14,7 @@ import { LogRow } from "@/components/common/LogRow";
 import { MascotBubble } from "@/components/common/MascotBubble";
 import { Panel, PixelLabel } from "@/components/common/Panel";
 import { PixelCoin, PixelIcon } from "@/components/common/pixel";
+import { LevelUpDialog } from "@/components/dashboard/LevelUpDialog";
 import { QuickAdd } from "@/components/dashboard/QuickAdd";
 
 interface DashboardContentProps {
@@ -29,6 +30,8 @@ interface DashboardContentProps {
   favorites: QuickFavorite[];
   /** Total XP dari semua catatan sepanjang masa. */
   xp: number;
+  /** Level terakhir yang kostumnya sudah diumumkan. */
+  seenLevel: number | null;
 }
 
 const LOG_LIMIT = 8;
@@ -44,6 +47,7 @@ export function DashboardContent({
   payday,
   favorites,
   xp,
+  seenLevel,
 }: DashboardContentProps) {
   const ct = useTranslations("common");
   const intlLocale = locale === "id" ? "id-ID" : "en-US";
@@ -108,6 +112,7 @@ export function DashboardContent({
   return (
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Dashboard</h1>
+      <LevelUpDialog level={level} seenLevel={seenLevel} />
 
       {/* HUD pemain */}
       <div className="flex items-center gap-2.5 pl-[3px]">

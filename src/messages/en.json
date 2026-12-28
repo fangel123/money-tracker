@@ -503,7 +503,9 @@
     "scanner": "Scan receipt",
     "advisor": "Ask Koin",
     "settings": "Settings",
-    "reminders": "Reminders"
+    "reminders": "Reminders",
+    "check": "Check first",
+    "split": "Split bill"
   },
   "menu": {
     "title": "Menu",
@@ -527,7 +529,9 @@
       "statistics": "Calendar, 50/30/20",
       "scanner": "Photo to entry",
       "advisor": "AI chat",
-      "settings": "Profile, payday, data"
+      "settings": "Profile, payday, data",
+      "check": "Test before you buy",
+      "split": "Share a bill"
     }
   },
   "quest": {
@@ -560,6 +564,106 @@
       "title": "No plan yet",
       "description": "Create your first monthly plan: income, bills, savings, then the rest.",
       "action": "+ New month"
+    }
+  },
+  "check": {
+    "title": "Check first",
+    "description": "Just a simulation. No money leaves yet.",
+    "field": "Item and price",
+    "placeholder": "shoes 350rb",
+    "submit": "Check",
+    "needAmount": "Add a price, like 20rb or 350,000",
+    "pickWallet": "Pick a wallet",
+    "pickCategory": "Pick a category",
+    "allowance": "Today's allowance",
+    "day": "Day {day}/{length}",
+    "now": "Now",
+    "ifBuy": "If you buy",
+    "broken": "Over −{amount}",
+    "barNow": "Now {percent} percent",
+    "barAfter": "{percent} percent left if you buy",
+    "barBroken": "Over today's allowance",
+    "impact": "Impact",
+    "tomorrow": "Tomorrow",
+    "same": "Still {amount}",
+    "newCycle": "New cycle",
+    "shield": "Shield {name}",
+    "shieldBroken": "Broken −{amount}",
+    "leftPayday": "Left until payday",
+    "leftMonth": "Left this month",
+    "buy": "Buy it",
+    "hold": "Hold off",
+    "held": "Held. {amount} stays in your wallet.",
+    "bought": "Recorded: {name} {amount}",
+    "needPick": "Pick a wallet and a category first",
+    "error": "Could not save",
+    "koin": {
+      "start": "What do you want to buy?\nType the item and price and I'll work out the impact.",
+      "fits": "Fits today's allowance.\nStill {amount} HP left.",
+      "exact": "Exactly on budget. That uses up today's HP.",
+      "shield": "It fits today, but the {name} shield breaks. Sure?",
+      "tighter": "You can, but your allowance drops to {amount} for {days, plural, =1 {# day} other {# days}}. Sure?",
+      "lastDay": "That breaks today's allowance. A new cycle starts tomorrow, though. Sure?",
+      "empty": "Not enough money this cycle, {amount} short. Hold off for now.",
+      "noIncome": "No income in this cycle yet, so HP is empty. Record your salary first.",
+      "record": "If you buy it, it goes to {category} from {wallet}.",
+      "walletShort": "{wallet} only has {amount}, not enough for this."
+    }
+  },
+  "split": {
+    "title": "Split bill",
+    "description": "You pay first, Koin remembers.",
+    "field": "What and how much",
+    "placeholder": "dinner 120rb",
+    "who": "Who's in",
+    "me": "You",
+    "addName": "Name",
+    "namePlaceholder": "Friend's name",
+    "remove": "Remove {name}",
+    "duplicate": "{name} is already in",
+    "how": "How to split",
+    "equal": "Equally",
+    "custom": "Custom",
+    "dividedBy": "Split {count} ways",
+    "shareOf": "{name}'s share",
+    "save": "Record split",
+    "saving": "Saving...",
+    "needAmount": "Add what it was and the total, like dinner 120rb",
+    "needFriend": "Add at least one friend",
+    "needShare": "Fill in {name}'s share first",
+    "tooMuch": "Friends' shares are {amount} over the total",
+    "saved": "Split recorded! Press Terima once they pay you back.",
+    "koin": {
+      "start": "Type what it was and the total you paid.",
+      "who": "Who are you splitting with? Add their names.",
+      "ready": "{total} leaves {wallet}. {owed} comes back later.",
+      "tooMuch": "Friends' shares are {amount} too much. Lower them first."
+    }
+  },
+  "costumes": {
+    "title": "Koin's costumes",
+    "description": "Level up to unlock new costumes.",
+    "wearing": "Now wearing",
+    "level": "LV {level}",
+    "wardrobe": "Wardrobe",
+    "wear": "Wear",
+    "worn": "Worn",
+    "locked": "{name}, locked until level {level}",
+    "next": "Next: {name}, LV {level}",
+    "xpLeft": "{xp} XP to go",
+    "progress": "{percent} percent of the way to the next costume",
+    "complete": "Every costume is unlocked. Amazing!",
+    "error": "Could not change the costume",
+    "levelUp": "Level up!",
+    "unlocked": "New costume unlocked",
+    "later": "Later",
+    "names": {
+      "plain": "Plain",
+      "cap": "Cap",
+      "glasses": "Glasses",
+      "scarf": "Scarf",
+      "caping": "Farmer hat",
+      "crown": "Crown"
     }
   }
 }

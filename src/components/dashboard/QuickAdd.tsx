@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -9,6 +10,8 @@ import { useRefreshData } from "@/hooks/use-refresh-data";
 import { createTransaction } from "@/app/[locale]/(app)/transactions/actions";
 import { saveFavorites } from "@/app/[locale]/(app)/dashboard/actions";
 import { celebrateKoin } from "@/components/common/LiveMascot";
+import { ChipSelect, chipClass } from "@/components/common/ChipSelect";
+import { CommandField } from "@/components/common/CommandField";
 import { PixelLabel } from "@/components/common/Panel";
 import { PixelIcon } from "@/components/common/pixel";
 import {
@@ -21,7 +24,6 @@ import {
   type QuickHistory,
 } from "@/lib/quick-add";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface QuickAddProps {
   accounts: QuickAccount[];
@@ -36,14 +38,22 @@ const DISMISSED_KEY = "koin-dismissed-suggestions";
 /** Kunci yang sama dengan id saran di frequentEntries. */
 const suggestionKey = (f: Pick<QuickFavorite, "type" | "note" | "amount" | "accountId">) =>
   `${f.type}|${f.note.trim().toLowerCase()}|${f.amount}|${f.accountId}`;
-const chip = "inline-flex h-9 min-w-0 items-center gap-2 bg-segment px-2.5 text-sm leading-none hover:brightness-110";
 const iconButton = "flex h-9 w-9 shrink-0 items-center justify-center bg-segment hover:brightness-110";
+
+/** Bawa draf ke Cek Dulu, termasuk kategori & dompet yang sudah diganti. */
+function checkHref(text: string, draft: QuickDraft) {
+  const query = new URLSearchParams({ q: text.trim() });
+  if (draft.categoryId) query.set("category", draft.categoryId);
+  if (draft.accountId) query.set("wallet", draft.accountId);
+  return `/check?${query}`;
+}
 
 /**
  * Kolom perintah di Dashboard: ketik "angkot 7rb tunai", tekan ENTER, tercatat.
  * Saat kolomnya aktif, di atasnya terbuka panel: pratinjau yang bisa diubah, atau favorit & saran sekali tap.
  */
 export function QuickAdd({ accounts, categories, history, initialFavorites, className }: QuickAddProps) {
+  const t = useTranslations("check");
   const refreshData = useRefreshData();
   const [text, setText] = useState("");
   const [override, setOverride] = useState<Partial<QuickDraft>>({});
@@ -100,7 +110,6 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
     [history, favorites, dismissed]
   );
 
-  const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? "Pilih dompet";
   const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? "Pilih kategori";
 
   const save = async (entry: { type: "income" | "expense"; amount: number; note: string; accountId: string | null; categoryId: string | null }, key: string) => {
@@ -187,39 +196,32 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
                 <button
                   type="button"
                   onClick={() => setOverride((o) => ({ ...o, type: draft.type === "income" ? "expense" : "income", categoryId: null }))}
-                  className={cn(chip, "text-ink", draft.type === "income" ? "bg-cartoon-lime" : "bg-cartoon-pink")}
+                  className={cn(chipClass, "text-ink", draft.type === "income" ? "bg-cartoon-lime" : "bg-cartoon-pink")}
                   title="Ganti jenis"
                 >
                   {draft.type === "income" ? "Masuk" : "Keluar"}
                 </button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger className={chip}>
-                    <span className="truncate">{categoryName(draft.categoryId)}</span> <PixelIcon name="down" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-                    {ofType.map((c) => (
-                      <DropdownMenuItem key={c.id} onClick={() => setOverride((o) => ({ ...o, categoryId: c.id }))}>
-                        {c.name}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <DropdownMenu>
-                  <DropdownMenuTrigger className={chip}>
-                    <span className="truncate">{accountName(draft.accountId)}</span> <PixelIcon name="down" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-                    {accounts.map((a) => (
-                      <DropdownMenuItem key={a.id} onClick={() => setOverride((o) => ({ ...o, accountId: a.id }))}>
-                        {a.name}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <button type="button" onClick={() => submit(true)} disabled={!draft.amount || saving === "draft"} className={cn(chip, "text-gold disabled:opacity-50")}>
+                <ChipSelect
+                  options={ofType}
+                  value={draft.categoryId}
+                  onChange={(categoryId) => setOverride((o) => ({ ...o, categoryId }))}
+                  placeholder="Pilih kategori"
+                />
+                <ChipSelect
+                  options={accounts}
+                  value={draft.accountId}
+                  onChange={(accountId) => setOverride((o) => ({ ...o, accountId }))}
+                  placeholder="Pilih dompet"
+                />
+                <button type="button" onClick={() => submit(true)} disabled={!draft.amount || saving === "draft"} className={cn(chipClass, "text-gold disabled:opacity-50")}>
                   <PixelIcon name="star" className="w-3.5" /> Simpan + favorit
                 </button>
               </div>
+              {draft.type === "expense" && draft.amount > 0 && (
+                <Button asChild variant="yellow" className="mb-1 mt-3 h-11 w-full">
+                  <Link href={checkHref(text, draft)}>? {t("title")}</Link>
+                </Button>
+              )}
             </div>
           ) : (
             <>
@@ -301,29 +303,19 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
         }}
         className="flex items-center gap-2.5"
       >
-        <label className="sr-only" htmlFor="quick-add">
-          Catat cepat
-        </label>
-        <div className="terminal-field flex h-[46px] min-w-0 flex-1 items-center px-2.5 text-lg leading-none">
-          <span aria-hidden="true" className="text-cartoon-sky">
-            &gt;
-          </span>
-          <input
-            ref={inputRef}
-            id="quick-add"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setOverride({});
-              setOpen(true);
-            }}
-            onFocus={() => setOpen(true)}
-            placeholder="angkot 7rb tunai"
-            autoComplete="off"
-            className="peer h-full min-w-0 flex-1 bg-transparent pl-1.5 text-cream outline-none placeholder:text-cream/45"
-          />
-          {!text && <span aria-hidden="true" className="h-5 w-2.5 shrink-0 bg-cartoon-sky peer-focus:hidden motion-safe:animate-koin-cursor" />}
-        </div>
+        <CommandField
+          ref={inputRef}
+          id="quick-add"
+          label="Catat cepat"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setOverride({});
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          placeholder="angkot 7rb tunai"
+        />
         <Button type="submit" disabled={saving === "draft"} className="shrink-0 px-3">
           Enter
         </Button>

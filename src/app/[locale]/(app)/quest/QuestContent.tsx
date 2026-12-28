@@ -4,12 +4,14 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
+import { COSTUMES } from "@/lib/costumes";
 import { toDateStr } from "@/lib/payday";
 import { STREAK_DAYS, XP_PER_STREAK, XP_PER_TRANSACTION, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
 import type { Goal, Transaction } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { HpBar, HpRow } from "@/components/common/HpBar";
 import { LogRow } from "@/components/common/LogRow";
+import { Mascot } from "@/components/common/Mascot";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PixelLabel } from "@/components/common/Panel";
 import { PixelIcon } from "@/components/common/pixel";
@@ -26,6 +28,7 @@ interface QuestContentProps {
 
 export function QuestContent({ locale, transactions, goals, payday, budgetCount, brokenBudgets, xp }: QuestContentProps) {
   const t = useTranslations("quest");
+  const tc = useTranslations("costumes");
   const today = new Date();
   const todayStr = toDateStr(today);
   const { level, xpInLevel, xpForNext } = levelFromXp(xp);
@@ -44,6 +47,15 @@ export function QuestContent({ locale, transactions, goals, payday, budgetCount,
             <HpBar size="lg" tone="sky" percent={(xpInLevel / xpForNext) * 100} label={`${xpInLevel} / ${xpForNext} XP`} className="mt-2.5" />
             <p className="mt-2 text-muted-foreground">{t("toNext", { xp: xpForNext - xpInLevel, level: level + 1 })}</p>
           </Panel>
+
+          <Link href="/quest/costumes" className="-my-2 flex min-h-[44px] items-center gap-3 leading-none hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Mascot size={36} motion="blink" />
+            <span className="min-w-0 flex-1 truncate">{tc("title")}</span>
+            <span className="text-muted-foreground">
+              {COSTUMES.filter((c) => c.level <= level).length}/{COSTUMES.length}
+            </span>
+            <PixelIcon name="right" className="w-2" />
+          </Link>
 
           <Panel tone="yellow" label={t("daily")} right={<span className="text-gold">+{XP_PER_STREAK} XP</span>}>
             <p className="mt-1.5">{t("weekly")}</p>
