@@ -20,7 +20,7 @@ export function useReminders() {
         supabase.from("budgets").select("id, category_id, amount, period, alert_threshold, category:categories(name)").eq("user_id", user.id),
         supabase
           .from("transactions")
-          .select("category_id, amount, date")
+          .select("category_id, amount, date, note")
           .eq("user_id", user.id)
           .eq("type", "expense")
           .gte("date", `${now.getFullYear()}-01-01`),
