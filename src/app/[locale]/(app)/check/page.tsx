@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getBudgetsWithSpent } from "@/lib/queries/budgets";
 import { getRecentData } from "@/lib/queries/recent";
-import { readPayday } from "@/lib/payday";
+import { localNow, readPayday } from "@/lib/payday";
 import { CheckContent } from "./CheckContent";
 
 interface CheckPageProps {
@@ -20,7 +20,7 @@ export default async function CheckPage({ params: { locale }, searchParams }: Ch
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login`);
 
-  const now = new Date();
+  const now = localNow();
   const [{ transactions, accounts, categories }, budgets] = await Promise.all([
     getRecentData(supabase, user.id, now),
     getBudgetsWithSpent(supabase, user.id, now),

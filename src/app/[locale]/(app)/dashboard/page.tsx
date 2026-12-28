@@ -1,7 +1,7 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { readReminderPrefs } from "@/lib/reminders";
-import { readPayday } from "@/lib/payday";
+import { localNow, readPayday } from "@/lib/payday";
 import { readFavorites } from "@/lib/quick-add";
 import { readSeenLevel } from "@/lib/costumes";
 import { questXp } from "@/lib/quest";
@@ -26,7 +26,7 @@ export default async function DashboardPage({
     redirect(`/${locale}/login`);
   }
 
-  const now = new Date();
+  const now = localNow();
 
   // Fetch dashboard data
   const [{ transactions, accounts, categories }, budgets, { data: debts }, { data: profile }, recordDates] = await Promise.all([

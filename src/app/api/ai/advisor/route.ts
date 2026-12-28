@@ -169,7 +169,7 @@ Rules:
           category_id: payload.category_id,
           account_id: payload.account_id,
           note: payload.note || "",
-          date: new Date().toISOString()
+          date: todayStr
         });
         if (error) throw error;
       } 

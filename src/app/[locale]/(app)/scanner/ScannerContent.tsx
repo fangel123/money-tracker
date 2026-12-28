@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useRouter } from "@/i18n/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { formatCurrency } from "@/lib/utils";
+import { localNow, toDateStr } from "@/lib/payday";
 import { FormField, FormMessage } from "@/components/common/FormField";
 import { LiveMascot } from "@/components/common/LiveMascot";
 import { LogRow } from "@/components/common/LogRow";
@@ -33,7 +34,7 @@ interface ScannerContentProps {
   recentScans: RecentScan[];
 }
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => toDateStr(localNow());
 
 export function ScannerContent({ userId, categories, accounts, recentScans }: ScannerContentProps) {
   const router = useRouter();

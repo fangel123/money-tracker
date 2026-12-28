@@ -25,6 +25,7 @@ import { InstallCard } from "@/components/settings/InstallCard";
 import { Switch } from "@/components/ui/switch";
 import type { ReminderPrefs } from "@/lib/reminders";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { localNow, toDateStr } from "@/lib/payday";
 
 interface SettingsContentProps {
   reminders: ReminderPrefs;
@@ -220,7 +221,7 @@ export function SettingsContent({ locale, user, profile, reminders: initialRemin
         tx.note,
         Number(tx.amount),
       ]);
-      downloadCsv(`koin-export-${new Date().toISOString().split("T")[0]}.csv`, [
+      downloadCsv(`koin-export-${toDateStr(localNow())}.csv`, [
         ["Tanggal", "Tipe", "Kategori", "Akun", "Akun Tujuan", "Catatan", "Jumlah"],
         ...rows,
       ]);

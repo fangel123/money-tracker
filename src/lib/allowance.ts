@@ -1,5 +1,5 @@
 import type { Transaction } from "@/types/domain";
-import { getPayCycle, toDateStr, type PayCycle } from "./payday";
+import { getPayCycle, localNow, toDateStr, type PayCycle } from "./payday";
 
 type AllowanceTransaction = Pick<Transaction, "type" | "amount" | "date">;
 
@@ -24,7 +24,7 @@ export interface DailyAllowance<T extends AllowanceTransaction = Transaction> {
  * pengeluaran hari ini. Lewat dari jatah = jebol; besok jatahnya menyesuaikan.
  * Tanpa tanggal gajian, siklusnya bulan kalender.
  */
-export function dailyAllowance<T extends AllowanceTransaction>(transactions: T[], payday: number | null, now: Date = new Date()): DailyAllowance<T> {
+export function dailyAllowance<T extends AllowanceTransaction>(transactions: T[], payday: number | null, now: Date = localNow()): DailyAllowance<T> {
   const cycle = getPayCycle(
     now,
     payday,

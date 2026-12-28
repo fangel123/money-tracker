@@ -1,4 +1,4 @@
-import { toDateStr } from "./payday";
+import { localNow, toDateStr } from "./payday";
 
 /**
  * Koin Quest: level, XP, dan streak dihitung dari transaksi yang sudah ada — tidak ada data baru
@@ -43,7 +43,7 @@ export function questXp(dates: string[]) {
  * Hari berturut-turut yang punya minimal satu catatan, dihitung mundur dari hari ini.
  * Kalau hari ini belum ada catatan, streak masih dihitung dari kemarin (belum putus sampai lewat tengah malam).
  */
-export function recordStreak(transactionDates: string[], today: Date = new Date()) {
+export function recordStreak(transactionDates: string[], today: Date = localNow()) {
   const days = new Set(transactionDates.map((d) => d.slice(0, 10)));
   const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   if (!days.has(toDateStr(cursor))) cursor.setDate(cursor.getDate() - 1);

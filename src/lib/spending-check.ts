@@ -1,6 +1,6 @@
 import type { Transaction } from "@/types/domain";
 import { dailyAllowance, type DailyAllowance } from "./allowance";
-import { toDateStr } from "./payday";
+import { localNow, toDateStr } from "./payday";
 
 type CheckTransaction = Pick<Transaction, "type" | "amount" | "date">;
 
@@ -17,7 +17,7 @@ export interface SpendingCheck {
  * Simulasi "Cek Dulu": hitung jatah harian dengan dan tanpa belanja sebesar `amount` hari ini.
  * Tidak menyimpan apa pun.
  */
-export function checkSpending(transactions: CheckTransaction[], payday: number | null, amount: number, now: Date = new Date()): SpendingCheck {
+export function checkSpending(transactions: CheckTransaction[], payday: number | null, amount: number, now: Date = localNow()): SpendingCheck {
   const before = dailyAllowance(transactions, payday, now);
   const after = dailyAllowance([...transactions, { type: "expense", amount, date: toDateStr(now) }], payday, now);
   const days = before.cycle.daysLeft - 1;

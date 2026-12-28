@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cn, formatCurrency } from "@/lib/utils";
+import { localNow, toDateStr } from "@/lib/payday";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -70,7 +71,7 @@ export function TransactionFormContent({
     category_id: filteredCategoriesInitial[0]?.id || "",
     account_id: accounts[0]?.id || "",
     to_account_id: undefined,
-    date: new Date().toISOString().split("T")[0],
+    date: toDateStr(localNow()),
     note: "",
     is_recurring: initialRecurring,
     recurring_rule: initialRecurring
@@ -126,10 +127,9 @@ export function TransactionFormContent({
     }
   };
 
-  const today = new Date().toISOString().split("T")[0];
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = yesterdayDate.toISOString().split("T")[0];
+  const now = localNow();
+  const today = toDateStr(now);
+  const yesterday = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   const watchedDate = watch("date");
   const watchedCategoryId = watch("category_id");
   const watchedAccountId = watch("account_id");

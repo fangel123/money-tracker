@@ -7,7 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useRefreshData } from "@/hooks/use-refresh-data";
 import { createTransaction } from "@/app/[locale]/(app)/transactions/actions";
 import { dailyAllowance } from "@/lib/allowance";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import type { BudgetWithSpent } from "@/lib/queries/budgets";
 import { parseQuickEntry, type QuickDraft } from "@/lib/quick-add";
 import { checkSpending } from "@/lib/spending-check";
@@ -80,7 +80,7 @@ export function CheckContent({
     inputRef.current?.focus();
   };
 
-  const today = new Date();
+  const today = localNow();
   const current = dailyAllowance(transactions, payday, today);
   const result = draft ? checkSpending(transactions, payday, draft.amount, today) : null;
   const category = categories.find((c) => c.id === draft?.categoryId);
@@ -124,7 +124,7 @@ export function CheckContent({
       note: draft.note,
       account_id: draft.accountId,
       category_id: draft.categoryId,
-      date: toDateStr(new Date()),
+      date: toDateStr(localNow()),
       is_recurring: false,
     });
     if (!saved.success) {

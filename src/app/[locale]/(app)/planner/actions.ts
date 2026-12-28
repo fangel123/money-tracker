@@ -2,6 +2,7 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { localNow, toDateStr } from "@/lib/payday";
 
 export async function createPlanner(title: string, notesTop: string, notesBottom: string, duplicateFromId?: string) {
   const supabase = createServerSupabaseClient();
@@ -131,7 +132,7 @@ export async function realizePlannerItem(
             category_id: null,
             amount: amount,
             type: "transfer",
-            date: new Date().toISOString(),
+            date: toDateStr(localNow()),
             note: `(Planner) ${name}`,
           }
         : {
@@ -140,7 +141,7 @@ export async function realizePlannerItem(
             category_id: categoryId,
             amount: amount,
             type: type,
-            date: new Date().toISOString(),
+            date: toDateStr(localNow()),
             note: `(Planner) ${name}`,
           }
     )

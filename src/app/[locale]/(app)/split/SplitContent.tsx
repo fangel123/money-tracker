@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import { useRefreshData } from "@/hooks/use-refresh-data";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import { parseAmountToken, parseQuickEntry } from "@/lib/quick-add";
 import { MAX_FRIENDS, MAX_PERSON_NAME, splitEqually } from "@/lib/split";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -95,7 +95,7 @@ export function SplitContent({ locale, transactions, accounts, categories }: Spl
       total,
       account_id: draft.accountId ?? "",
       category_id: draft.categoryId ?? "",
-      date: toDateStr(new Date()),
+      date: toDateStr(localNow()),
       shares: friends.map((f, i) => ({ name: f.name, amount: shares[i] })),
     });
     if (!data.success) return toast.error(data.error.errors[0].message);

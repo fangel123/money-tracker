@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn, formatCurrency, formatDate, ACCOUNT_TYPES } from "@/lib/utils";
+import { localNow } from "@/lib/payday";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,7 +66,7 @@ export function AccountsContent({ locale, userId, initialAccounts }: AccountsCon
   });
 
   const monthStart = (() => {
-    const d = new Date();
+    const d = localNow();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
   })();
   const { data: monthTotals } = useQuery({

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dailyAllowance } from "@/lib/allowance";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import { cn, formatCompact, formatCurrency, formatDate, getPeriodRange } from "@/lib/utils";
 import { HpRow, type HpTone } from "@/components/common/HpBar";
 import { LogRow } from "@/components/common/LogRow";
@@ -48,7 +48,7 @@ export function StatisticsContent({ transactions, payday }: { transactions: Stat
   const meta = PERIODS.find((p) => p.value === period)!;
 
   const stats = useMemo(() => {
-    const now = new Date();
+    const now = localNow();
     const inRange = (range: { start: string; end: string }) =>
       transactions.filter((t) => t.type !== "transfer" && t.date.slice(0, 10) >= range.start && t.date.slice(0, 10) < range.end);
 
@@ -228,7 +228,7 @@ const WEEKDAYS = ["Sn", "Sl", "Rb", "Km", "Jm", "Sb", "Mg"];
 /** Kalender bulan ini: jumlah keluar per hari; ketuk harinya untuk melihat catatannya. */
 function MonthCalendar({ transactions }: { transactions: StatTransaction[] }) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const today = new Date();
+  const today = localNow();
   const year = today.getFullYear();
   const month = today.getMonth();
   const todayStr = toDateStr(today);
