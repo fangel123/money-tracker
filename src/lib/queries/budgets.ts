@@ -1,6 +1,6 @@
 import type { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Budget } from "@/types/domain";
-import { budgetSpent } from "@/lib/budget-spent";
+import { budgetSpent, expensesFrom } from "@/lib/budget-spent";
 import { localNow } from "@/lib/payday";
 
 export type BudgetWithSpent = Budget & { spent: number; percent: number };
@@ -18,7 +18,7 @@ export async function getBudgetsWithSpent(
       .select("category_id, amount, date, note")
       .eq("user_id", userId)
       .eq("type", "expense")
-      .gte("date", `${now.getFullYear()}-01-01`),
+      .gte("date", expensesFrom(now)),
   ]);
 
   return ((budgets || []) as Budget[]).map((b) => {

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { expensesFrom } from "@/lib/budget-spent";
 import { computeReminders, readReminderPrefs, type Reminder } from "@/lib/reminders";
 
 /** Pengingat aktif: budget yang hampir/lewat batas dan utang yang jatuh tempo besok atau lewat. */
@@ -23,7 +24,7 @@ export function useReminders() {
           .select("category_id, amount, date, note")
           .eq("user_id", user.id)
           .eq("type", "expense")
-          .gte("date", `${now.getFullYear()}-01-01`),
+          .gte("date", expensesFrom(now)),
         supabase.from("debts").select("id, name, type, remaining_amount, due_date").eq("user_id", user.id).eq("status", "active"),
       ]);
 
