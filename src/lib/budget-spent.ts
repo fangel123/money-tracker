@@ -16,3 +16,13 @@ export function budgetSpent(budget: Pick<Budget, "category_id" | "period">, expe
     .filter((t) => !isPassThrough({ type: "expense", note: t.note }))
     .reduce((sum, t) => sum + Number(t.amount), 0);
 }
+
+/**
+ * Tanggal awal pengeluaran yang perlu diambil supaya semua periode budget bisa dihitung: 1 Januari,
+ * atau Senin pekan ini kalau pekannya mulai di tahun lalu.
+ */
+export function expensesFrom(now: Date = localNow()) {
+  const week = getPeriodRange("weekly", now).start;
+  const year = getPeriodRange("yearly", now).start;
+  return week < year ? week : year;
+}
