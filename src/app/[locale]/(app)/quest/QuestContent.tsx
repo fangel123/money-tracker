@@ -18,7 +18,7 @@ import { PixelIcon } from "@/components/common/pixel";
 
 interface QuestContentProps {
   locale: "id" | "en";
-  transactions: Pick<Transaction, "type" | "amount" | "date">[];
+  transactions: Pick<Transaction, "type" | "amount" | "date" | "note">[];
   goals: Goal[];
   payday: number | null;
   budgetCount: number;

@@ -4,10 +4,10 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { splitName } from "@/lib/split";
+import { splitName, splitRecords } from "@/lib/split";
 import { splitSchema, type SplitFormData } from "@/lib/validators/split";
 
-/** Catat patungan: satu pengeluaran penuh dari dompetku + satu piutang untuk tiap teman. */
+/** Catat patungan: bagianku + talangan teman sebagai pengeluaran, dan satu piutang untuk tiap teman. */
 export async function createSplit(data: SplitFormData) {
   const supabase = createServerSupabaseClient();
   const {
@@ -20,10 +20,10 @@ export async function createSplit(data: SplitFormData) {
   const { event, total, account_id, category_id, date, shares } = parsed.data;
 
   // ID dibuat di sini supaya pengeluarannya bisa dibatalkan kalau piutangnya gagal dicatat
-  const id = randomUUID();
+  const records = splitRecords(event, total, shares.map((s) => s.amount)).map((r) => ({ ...r, id: randomUUID() }));
   const { error } = await supabase
     .from("transactions")
-    .insert({ id, user_id: user.id, type: "expense", amount: total, note: event, account_id, category_id, date, is_recurring: false });
+    .insert(records.map((r) => ({ ...r, user_id: user.id, type: "expense", account_id, category_id, date, is_recurring: false })));
   if (error) return { error: error.message, success: false };
 
   const { error: debtError } = await supabase.from("debts").insert(
@@ -36,7 +36,7 @@ export async function createSplit(data: SplitFormData) {
     }))
   );
   if (debtError) {
-    const { error: undoError } = await supabase.from("transactions").delete().eq("id", id).eq("user_id", user.id);
+    const { error: undoError } = await supabase.from("transactions").delete().in("id", records.map((r) => r.id)).eq("user_id", user.id);
     return {
       error: undoError
         ? `Pengeluaran "${event}" sudah tercatat, tapi piutangnya gagal. Hapus catatannya di Log lalu coba lagi.`

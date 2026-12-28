@@ -19,7 +19,7 @@ export default async function QuestPage({ params: { locale } }: { params: { loca
   const fetchStart = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 70));
 
   const [{ data: transactions }, budgets, { data: goals }, recordDates] = await Promise.all([
-    supabase.from("transactions").select("type, amount, date").eq("user_id", user.id).gte("date", fetchStart).order("date", { ascending: false }),
+    supabase.from("transactions").select("type, amount, date, note").eq("user_id", user.id).gte("date", fetchStart).order("date", { ascending: false }),
     getBudgetsWithSpent(supabase, user.id, now),
     supabase.from("goals").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
     getRecordDates(supabase, user.id),

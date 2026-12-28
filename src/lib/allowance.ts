@@ -1,11 +1,12 @@
 import type { Transaction } from "@/types/domain";
 import { getPayCycle, localNow, toDateStr, type PayCycle } from "./payday";
+import { isPassThrough } from "./split";
 
-type AllowanceTransaction = Pick<Transaction, "type" | "amount" | "date">;
+type AllowanceTransaction = Pick<Transaction, "type" | "amount" | "date" | "note">;
 
 export interface DailyAllowance<T extends AllowanceTransaction = Transaction> {
   cycle: PayCycle;
-  /** Transaksi di siklus berjalan. */
+  /** Transaksi di siklus berjalan, tanpa talangan dan pelunasan piutang. */
   transactions: T[];
   income: number;
   expense: number;
@@ -22,9 +23,10 @@ export interface DailyAllowance<T extends AllowanceTransaction = Transaction> {
 /**
  * Jatah harian = sisa uang siklus gajian (sebelum jajan hari ini) dibagi sisa hari, dikurangi
  * pengeluaran hari ini. Lewat dari jatah = jebol; besok jatahnya menyesuaikan.
- * Tanpa tanggal gajian, siklusnya bulan kalender.
+ * Tanpa tanggal gajian, siklusnya bulan kalender. Talangan teman dan pelunasannya tidak dihitung.
  */
-export function dailyAllowance<T extends AllowanceTransaction>(transactions: T[], payday: number | null, now: Date = localNow()): DailyAllowance<T> {
+export function dailyAllowance<T extends AllowanceTransaction>(all: T[], payday: number | null, now: Date = localNow()): DailyAllowance<T> {
+  const transactions = all.filter((tx) => !isPassThrough(tx));
   const cycle = getPayCycle(
     now,
     payday,
