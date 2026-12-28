@@ -24,6 +24,19 @@ export function toDateStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const WIB_OFFSET = 7 * 3_600_000;
+
+/**
+ * "Sekarang" menurut pengguna. Di browser: jam perangkat. Di server (Vercel berjalan di UTC): jam WIB,
+ * supaya antara pukul 00.00 dan 07.00 WIB "hari ini" tidak terbaca kemarin.
+ * Untuk tanggal catatan pakai toDateStr(localNow()), jangan toISOString() karena itu tanggal UTC.
+ */
+export function localNow(now: Date = new Date()): Date {
+  if (typeof window !== "undefined") return now;
+  const wib = new Date(now.getTime() + WIB_OFFSET);
+  return new Date(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate(), wib.getUTCHours(), wib.getUTCMinutes(), wib.getUTCSeconds());
+}
+
 const DAY = 86_400_000;
 /** Gaji yang cair sampai sekian hari sebelum perkiraan (mis. karena tanggal merah) tetap dihitung untuk siklus barunya. */
 const EARLY_WINDOW_DAYS = 7;

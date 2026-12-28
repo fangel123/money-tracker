@@ -1,6 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { readPayday } from "@/lib/payday";
+import { localNow, readPayday } from "@/lib/payday";
 import { StatisticsContent, type StatTransaction } from "./StatisticsContent";
 
 export default async function StatisticsPage({ params: { locale } }: { params: { locale: string } }) {
@@ -12,7 +12,7 @@ export default async function StatisticsPage({ params: { locale } }: { params: {
   }
 
   // Mulai 1 Januari tahun lalu: cukup untuk periode "Tahun" + perbandingan dengan tahun lalu
-  const startDate = `${new Date().getFullYear() - 1}-01-01`;
+  const startDate = `${localNow().getFullYear() - 1}-01-01`;
 
   const { data: transactions } = await supabase
     .from("transactions")

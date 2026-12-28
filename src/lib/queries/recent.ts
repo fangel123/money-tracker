@@ -1,12 +1,12 @@
 import type { createServerSupabaseClient } from "@/lib/supabase/server";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import type { Account, Category, Transaction } from "@/types/domain";
 
 /**
  * Data untuk jatah harian & catat cepat: transaksi ~70 hari terakhir sampai akhir bulan ini, plus dompet
  * dan kategori aktif. Dipakai Dashboard, Cek Dulu, dan Patungan supaya angkanya selalu sama.
  */
-export async function getRecentData(supabase: ReturnType<typeof createServerSupabaseClient>, userId: string, now: Date = new Date()) {
+export async function getRecentData(supabase: ReturnType<typeof createServerSupabaseClient>, userId: string, now: Date = localNow()) {
   // Siklus gajian bisa mulai di bulan lalu; ~70 hari supaya gaji siklus ini & sebelumnya ikut terbaca
   const from = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 70));
   const until = toDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 1));

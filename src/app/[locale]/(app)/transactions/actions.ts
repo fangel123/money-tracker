@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { transactionSchema, type TransactionFormData } from "@/lib/validators/transaction";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { localNow, toDateStr } from "@/lib/payday";
 
 export async function createTransaction(data: TransactionFormData) {
   const supabase = createServerSupabaseClient();
@@ -146,7 +147,7 @@ export async function duplicateTransaction(id: string) {
     id: undefined,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    date: new Date().toISOString().split("T")[0],
+    date: toDateStr(localNow()),
     is_recurring: false,
     recurring_rule: null,
     parent_transaction_id: id,

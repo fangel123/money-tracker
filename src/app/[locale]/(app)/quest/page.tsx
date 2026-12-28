@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getBudgetsWithSpent } from "@/lib/queries/budgets";
 import { getRecordDates } from "@/lib/queries/record-dates";
-import { readPayday, toDateStr } from "@/lib/payday";
+import { localNow, readPayday, toDateStr } from "@/lib/payday";
 import { questXp } from "@/lib/quest";
 import type { Goal } from "@/types/domain";
 import { QuestContent } from "./QuestContent";
@@ -14,7 +14,7 @@ export default async function QuestPage({ params: { locale } }: { params: { loca
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login`);
 
-  const now = new Date();
+  const now = localNow();
   // Cukup untuk siklus gajian berjalan + yang sebelumnya
   const fetchStart = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 70));
 

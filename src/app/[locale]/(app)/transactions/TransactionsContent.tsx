@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -198,7 +198,7 @@ export function TransactionsContent({ locale, userId, initialSearchParams }: Tra
           Number(tx.amount),
         ];
       });
-      downloadCsv(`transaksi-${new Date().toISOString().split("T")[0]}.csv`, [header, ...lines]);
+      downloadCsv(`transaksi-${toDateStr(localNow())}.csv`, [header, ...lines]);
     } catch (e: any) {
       toast.error("Gagal ekspor: " + e.message);
     } finally {
@@ -360,8 +360,9 @@ export function TransactionsContent({ locale, userId, initialSearchParams }: Tra
 
 /** Judul per hari: tanggal + total keluar hari itu. */
 function DayHeader({ date, locale, spent, first }: { date: string; locale: "id" | "en"; spent: number; first: boolean }) {
-  const today = toDateStr(new Date());
-  const yesterday = toDateStr(new Date(Date.now() - 86_400_000));
+  const now = localNow();
+  const today = toDateStr(now);
+  const yesterday = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   const label =
     date === today ? "Hari ini" : date === yesterday ? "Kemarin" : formatDate(date, locale, { weekday: "short", day: "numeric", month: "short" });
   return (

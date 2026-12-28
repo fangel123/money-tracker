@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, formatCurrency } from "@/lib/utils";
+import { localNow, toDateStr } from "@/lib/payday";
 import { readSplitName } from "@/lib/split";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -59,8 +60,9 @@ export function DebtsContent({ user, initialDebts, accounts, categories, justSpl
     if (justSplit) window.history.replaceState(null, "", window.location.pathname);
   }, [justSplit]);
 
-  const today = new Date().toISOString().split("T")[0];
-  const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString().split("T")[0];
+  const now = localNow();
+  const today = toDateStr(now);
+  const inAWeek = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
   const active = displayDebts.filter((d) => d.status === "active");
   const dueSoon = active.filter((d) => d.due_date && d.due_date <= inAWeek);
   const paidCount = displayDebts.filter((d) => d.status === "paid").length;
@@ -169,7 +171,7 @@ export function DebtsContent({ user, initialDebts, accounts, categories, justSpl
         category_id: categoryId,
         amount,
         type: isPayable ? "expense" : "income",
-        date: new Date().toISOString(),
+        date: toDateStr(localNow()),
         note: `(${isPayable ? "Utang" : "Piutang"}) ${debtName}`,
       });
       if (txError) throw new Error("Gagal mencatat transaksi: " + txError.message);

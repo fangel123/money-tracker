@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
 import { COSTUMES } from "@/lib/costumes";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import { STREAK_DAYS, XP_PER_STREAK, XP_PER_TRANSACTION, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
 import type { Goal, Transaction } from "@/types/domain";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ interface QuestContentProps {
 export function QuestContent({ locale, transactions, goals, payday, budgetCount, brokenBudgets, xp }: QuestContentProps) {
   const t = useTranslations("quest");
   const tc = useTranslations("costumes");
-  const today = new Date();
+  const today = localNow();
   const todayStr = toDateStr(today);
   const { level, xpInLevel, xpForNext } = levelFromXp(xp);
   const streak = recordStreak(transactions.map((tx) => tx.date), today);

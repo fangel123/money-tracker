@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn, formatCurrency, getPeriodRange } from "@/lib/utils";
+import { localNow, toDateStr } from "@/lib/payday";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -351,7 +352,7 @@ function BudgetForm({
 }) {
   const t = useTranslations("budgets");
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toDateStr(localNow());
 
   const {
     register,

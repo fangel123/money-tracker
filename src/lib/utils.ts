@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
+import { localNow } from "@/lib/payday";
 
 // Nama bayangan khusus dari tailwind.config.ts, supaya cn("shadow-frame", "shadow-none") saling menimpa
 const twMerge = extendTailwindMerge({
@@ -179,7 +180,7 @@ function toDateStr(d: Date): string {
  */
 export function getPeriodRange(
   period: "weekly" | "monthly" | "yearly",
-  reference: Date = new Date()
+  reference: Date = localNow()
 ): { start: string; end: string } {
   if (period === "weekly") {
     const day = reference.getDay(); // 0 = Minggu, 1 = Senin, ...

@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
+import { localNow, toDateStr } from "@/lib/payday";
 import { PageHeader } from "@/components/common/PageHeader";
 import { celebrateKoin } from "@/components/common/LiveMascot";
 import { HpBar, HpRow } from "@/components/common/HpBar";
@@ -65,7 +66,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
     enabled: dbReady,
   });
 
-  const now = new Date();
+  const now = localNow();
   const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const depositsThisMonth = deposits.filter((d) => d.date.startsWith(monthPrefix));
   const savedThisMonth = depositsThisMonth.reduce((sum, d) => sum + Number(d.amount), 0);
@@ -123,7 +124,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
         category_id: categoryId,
         amount,
         type: "expense",
-        date: new Date().toISOString(),
+        date: toDateStr(localNow()),
         note: `(Tabungan) ${goalName}`,
       });
       if (txError) throw new Error("Gagal mencatat transaksi: " + txError.message);

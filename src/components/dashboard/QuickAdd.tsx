@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import { useRefreshData } from "@/hooks/use-refresh-data";
 import { createTransaction } from "@/app/[locale]/(app)/transactions/actions";
 import { saveFavorites } from "@/app/[locale]/(app)/dashboard/actions";
@@ -128,7 +128,7 @@ export function QuickAdd({ accounts, categories, history, initialFavorites, clas
       note: entry.note,
       account_id: entry.accountId,
       category_id: entry.categoryId,
-      date: toDateStr(new Date()),
+      date: toDateStr(localNow()),
       is_recurring: false,
     });
     setSaving(null);

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
-import { toDateStr } from "@/lib/payday";
+import { localNow, toDateStr } from "@/lib/payday";
 import { STREAK_DAYS, XP_PER_STREAK, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
 import type { QuickFavorite } from "@/lib/quick-add";
 import type { Transaction, Account, Budget, Category, Debt } from "@/types/domain";
@@ -53,7 +53,7 @@ export function DashboardContent({
   const intlLocale = locale === "id" ? "id-ID" : "en-US";
   const money = (amount: number) => formatCurrency(amount, "IDR", intlLocale);
 
-  const today = new Date();
+  const today = localNow();
   const todayStr = toDateStr(today);
   const { cycle, income, expense, expenseToday, jatah, sisa, percent, broken } = dailyAllowance(transactions, payday, today);
   const { level } = levelFromXp(xp);
