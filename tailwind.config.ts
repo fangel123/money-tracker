@@ -10,7 +10,7 @@ module.exports = {
     extend: {
       screens: {
         // Layar pendek (laptop kecil, jendela browser rendah)
-        short: { raw: "(max-height: 760px)" },
+        short: { raw: "(max-height: 980px)" },
       },
       colors: {
         border: "rgb(var(--border) / <alpha-value>)",

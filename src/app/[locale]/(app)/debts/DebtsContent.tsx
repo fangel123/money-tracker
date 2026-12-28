@@ -7,13 +7,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatCurrency, cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import { readSplitName } from "@/lib/split";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { HpRow } from "@/components/common/HpBar";
@@ -36,10 +38,12 @@ interface DebtsContentProps {
   dbReady: boolean;
   accounts: any[];
   categories: any[];
+  /** Baru saja mencatat patungan: Koin menjelaskan langkah berikutnya. */
+  justSplit?: boolean;
 }
 
-export function DebtsContent({ user, initialDebts, dbReady, accounts, categories }: DebtsContentProps) {
-  const router = useRouter();
+export function DebtsContent({ user, initialDebts, accounts, categories, justSplit = false }: DebtsContentProps) {
+  const t = useTranslations("split");
   const refreshData = useRefreshData();
   const displayDebts = initialDebts;
   const [showForm, setShowForm] = useState(false);
@@ -48,6 +52,12 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paid">("active");
   const [editingDebt, setEditingDebt] = useState<any | null>(null);
   const [deletingDebt, setDeletingDebt] = useState<any | null>(null);
+
+  const [showSplitTip, setShowSplitTip] = useState(justSplit);
+  // Buang ?split=1 dari alamat supaya pesannya tidak muncul lagi saat halaman dimuat ulang
+  useEffect(() => {
+    if (justSplit) window.history.replaceState(null, "", window.location.pathname);
+  }, [justSplit]);
 
   const today = new Date().toISOString().split("T")[0];
   const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString().split("T")[0];
@@ -174,6 +184,7 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
     },
     onSuccess: () => {
       setPayingDebt(null);
+      setShowSplitTip(false);
       refreshData();
       celebrateKoin();
       toast.success("Pembayaran tercatat");
@@ -205,19 +216,21 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
     const isPayable = debt.type === "payable";
     const isPaid = debt.status === "paid";
     const isOverdue = !isPaid && !!debt.due_date && debt.due_date < today;
+    const split = isPayable ? null : readSplitName(debt.name);
 
     return (
       <li key={debt.id} className="flex items-start gap-3.5">
         <HpRow
           className="flex-1"
-          name={debt.name}
+          name={split?.person ?? debt.name}
           value={isPaid ? <span className="text-income">Lunas</span> : <span className={isPayable ? "text-expense" : "text-income"}>{formatCurrency(debt.remaining_amount)}</span>}
           percent={left}
           tone={isPayable ? "red" : "sky"}
           barLabel={`${isPayable ? "Utang" : "Piutang"} ${debt.name}, sisa ${Math.round(left)} persen`}
           note={
             <>
-              {Math.round(100 - left)}% lunas dari {formatCurrency(debt.amount)}
+              {split && `${split.event} · `}
+              {split && left === 100 ? shortDate(debt.created_at) : `${Math.round(100 - left)}% lunas dari ${formatCurrency(debt.amount)}`}
               {!isPaid && debt.due_date && (
                 <span className={isOverdue ? "text-expense" : undefined}>
                   {" "}
@@ -252,8 +265,8 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
     );
   };
 
-  const column = (title: string, tone: LabelTone, items: any[], emptyText: string) => (
-    <section className="min-w-0">
+  const column = (title: string, tone: LabelTone, items: any[], emptyText: string, className?: string) => (
+    <section className={cn("min-w-0", className)}>
       <PixelLabel tone={tone}>{title}</PixelLabel>
       {items.length === 0 ? (
         <p className="mt-1.5 text-muted-foreground">&gt; {emptyText}</p>
@@ -288,7 +301,12 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
             </Panel>
           </div>
 
-          <MascotBubble mood={debtMood} lines={debtLines} className="mt-6 lg:max-w-3xl" />
+          <MascotBubble
+            key={showSplitTip ? "split" : "debts"}
+            mood={showSplitTip ? "happy" : debtMood}
+            lines={showSplitTip ? [t("saved")] : debtLines}
+            className="mt-6 lg:max-w-3xl"
+          />
 
           <PillTabs
             className="mt-6"
@@ -304,14 +322,17 @@ export function DebtsContent({ user, initialDebts, dbReady, accounts, categories
 
           <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
             {column("Utang saya", "pink", payables, "Tidak ada utang di sini")}
-            {column("Piutang", "green", receivables, "Tidak ada piutang di sini")}
+            {column("Piutang", "green", receivables, "Tidak ada piutang di sini", showSplitTip ? "order-first lg:order-none" : undefined)}
           </div>
 
-          <div className="mt-auto pt-8">
+          <div className="mt-auto flex gap-2.5 pt-8">
+            <Button asChild size="lg" className="flex-1 px-3 text-[10px] lg:flex-none lg:px-6">
+              <Link href="/split">{t("title")}</Link>
+            </Button>
             <Button
               variant="yellow"
               size="lg"
-              className="w-full lg:w-auto"
+              className="flex-1 px-3 text-[9px] lg:flex-none lg:px-6"
               onClick={() => {
                 setEditingDebt(null);
                 setShowForm(true);
@@ -497,6 +518,13 @@ function PayDebtDialog({
     resolver: zodResolver(paySchema),
     defaultValues: { amount: 0, account_id: "", category_id: "" },
   });
+
+  // Tiap kali dibuka mulai dari awal; bagian patungan langsung terisi sisanya karena biasanya dibayar sekaligus
+  useEffect(() => {
+    if (!debt) return;
+    const isSplit = debt.type === "receivable" && readSplitName(debt.name);
+    reset({ amount: isSplit ? Number(debt.remaining_amount) : 0, account_id: "", category_id: "" });
+  }, [debt, reset]);
 
   const isPayable = debt?.type === "payable";
   const relevantCategories = categories.filter((c) => c.type === (isPayable ? "expense" : "income"));

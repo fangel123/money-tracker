@@ -23,7 +23,7 @@ export function Sidebar() {
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-10 shrink-0 items-center px-3 font-pixel text-[9px] leading-none short:h-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cartoon-yellow",
+          "flex h-10 shrink-0 items-center px-3 font-pixel text-[9px] leading-none short:h-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cartoon-yellow",
           active ? "bg-[#2a2d5c] text-cartoon-yellow" : "text-[#b9b5e0] hover:text-cream"
         )}
       >

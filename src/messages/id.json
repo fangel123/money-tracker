@@ -507,7 +507,9 @@
     "scanner": "Scan struk",
     "advisor": "Tanya Koin",
     "settings": "Pengaturan",
-    "reminders": "Pengingat"
+    "reminders": "Pengingat",
+    "check": "Cek dulu",
+    "split": "Patungan"
   },
   "menu": {
     "title": "Menu",
@@ -531,7 +533,9 @@
       "statistics": "Kalender, 50/30/20",
       "scanner": "Foto jadi catatan",
       "advisor": "Obrolan AI",
-      "settings": "Profil, gajian, data"
+      "settings": "Profil, gajian, data",
+      "check": "Hitung sebelum beli",
+      "split": "Bagi tagihan"
     }
   },
   "quest": {
@@ -564,6 +568,106 @@
       "title": "Belum ada rencana",
       "description": "Buat rencana bulan pertamamu: pemasukan, tagihan wajib, tabungan, lalu sisanya.",
       "action": "+ Bulan baru"
+    }
+  },
+  "check": {
+    "title": "Cek dulu",
+    "description": "Simulasi. Uangnya belum keluar.",
+    "field": "Barang dan harga",
+    "placeholder": "sepatu 350rb",
+    "submit": "Cek",
+    "needAmount": "Tulis harganya, misal 20rb atau 350.000",
+    "pickWallet": "Pilih dompet",
+    "pickCategory": "Pilih kategori",
+    "allowance": "Jatah hari ini",
+    "day": "Hari {day}/{length}",
+    "now": "Sekarang",
+    "ifBuy": "Kalau beli",
+    "broken": "Jebol −{amount}",
+    "barNow": "Sekarang {percent} persen",
+    "barAfter": "Kalau beli sisa {percent} persen",
+    "barBroken": "Jatah hari ini jebol",
+    "impact": "Dampaknya",
+    "tomorrow": "Jatah besok",
+    "same": "Tetap {amount}",
+    "newCycle": "Siklus baru",
+    "shield": "Perisai {name}",
+    "shieldBroken": "Pecah −{amount}",
+    "leftPayday": "Uang sampai gajian",
+    "leftMonth": "Uang sampai akhir bulan",
+    "buy": "Jadi beli",
+    "hold": "Tahan dulu",
+    "held": "Ditahan. {amount} tetap di dompet.",
+    "bought": "Tercatat: {name} {amount}",
+    "needPick": "Pilih dompet dan kategori dulu",
+    "error": "Gagal menyimpan",
+    "koin": {
+      "start": "Mau beli apa?\nTulis barang dan harganya, aku hitung dampaknya.",
+      "fits": "Muat di jatah hari ini.\nMasih sisa {amount} HP.",
+      "exact": "Pas banget. HP hari ini habis di sini.",
+      "shield": "Muat di jatah, tapi perisai {name} pecah. Yakin?",
+      "tighter": "Bisa, tapi jatahmu jadi {amount} selama {days} hari. Yakin?",
+      "lastDay": "Jatah hari ini jebol. Besok sudah siklus baru, sih. Yakin?",
+      "empty": "Uang siklus ini tidak cukup, kurang {amount}. Tahan dulu, ya.",
+      "noIncome": "Belum ada pemasukan di siklus ini, jadi HP masih kosong. Catat gajimu dulu, ya.",
+      "record": "Kalau jadi, dicatat ke {category} lewat {wallet}.",
+      "walletShort": "Saldo {wallet} cuma {amount}, kurang buat ini."
+    }
+  },
+  "split": {
+    "title": "Patungan",
+    "description": "Kamu bayar dulu, Koin yang ingat.",
+    "field": "Apa dan berapa",
+    "placeholder": "makan malam 120rb",
+    "who": "Siapa saja",
+    "me": "Kamu",
+    "addName": "Nama",
+    "namePlaceholder": "Nama teman",
+    "remove": "Hapus {name}",
+    "duplicate": "{name} sudah ada",
+    "how": "Cara bagi",
+    "equal": "Sama rata",
+    "custom": "Atur sendiri",
+    "dividedBy": "Dibagi {count}",
+    "shareOf": "Bagian {name}",
+    "save": "Catat patungan",
+    "saving": "Mencatat...",
+    "needAmount": "Tulis acara dan jumlahnya, misal makan malam 120rb",
+    "needFriend": "Tambahkan minimal satu teman",
+    "needShare": "Isi bagian {name} dulu",
+    "tooMuch": "Bagian teman lebih {amount} dari total",
+    "saved": "Patungan tercatat! Tekan Terima kalau sudah dibayar.",
+    "koin": {
+      "start": "Tulis acaranya dan total yang kamu bayar.",
+      "who": "Patungan sama siapa? Tambahkan namanya.",
+      "ready": "Keluar {total} dari {wallet}. Nanti balik {owed}.",
+      "tooMuch": "Bagian teman kelebihan {amount}. Kurangi dulu, ya."
+    }
+  },
+  "costumes": {
+    "title": "Kostum Koin",
+    "description": "Naik level, buka kostum baru.",
+    "wearing": "Sedang dipakai",
+    "level": "LV {level}",
+    "wardrobe": "Lemari",
+    "wear": "Pakai",
+    "worn": "Dipakai",
+    "locked": "{name}, terkunci sampai level {level}",
+    "next": "Berikutnya: {name}, LV {level}",
+    "xpLeft": "{xp} XP lagi",
+    "progress": "{percent} persen menuju kostum berikutnya",
+    "complete": "Semua kostum sudah terbuka. Hebat!",
+    "error": "Gagal mengganti kostum",
+    "levelUp": "Naik level!",
+    "unlocked": "Kostum baru terbuka",
+    "later": "Nanti",
+    "names": {
+      "plain": "Polos",
+      "cap": "Topi",
+      "glasses": "Kacamata",
+      "scarf": "Syal",
+      "caping": "Caping",
+      "crown": "Mahkota"
     }
   }
 }

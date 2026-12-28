@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Mascot, type MascotMood } from "@/components/common/Mascot";
+import type { CostumeId } from "@/lib/costumes";
 import { cn } from "@/lib/utils";
 
 const CELEBRATE_EVENT = "koin:celebrate";
@@ -18,6 +19,8 @@ export function celebrateKoin() {
 interface LiveMascotProps {
   size?: number;
   mood?: MascotMood;
+  /** Kosong = kostum yang sedang dipakai pengguna. */
+  costume?: CostumeId;
   className?: string;
   /** Dipanggil saat Koin di-tap (setelah ia melompat). */
   onTap?: () => void;
@@ -25,7 +28,7 @@ interface LiveMascotProps {
 }
 
 /** Koin yang hidup: berkedip, bergerak sesuai mood, melompat saat di-tap, dan ikut merayakan. */
-export function LiveMascot({ size = 84, mood = "happy", className, onTap, label = "Sapa Koin" }: LiveMascotProps) {
+export function LiveMascot({ size = 84, mood = "happy", costume, className, onTap, label = "Sapa Koin" }: LiveMascotProps) {
   // Kunci baru = elemen dipasang ulang = animasi lompat diputar lagi dari awal
   const [jumps, setJumps] = useState(0);
   const [celebrating, setCelebrating] = useState(false);
@@ -56,7 +59,7 @@ export function LiveMascot({ size = 84, mood = "happy", className, onTap, label 
       className={cn("shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
     >
       <span key={jumps} className={cn("block origin-bottom", jumps > 0 && "motion-safe:animate-koin-jump")}>
-        <Mascot size={size} mood={celebrating ? "celebrate" : mood} motion="full" />
+        <Mascot size={size} mood={celebrating ? "celebrate" : mood} costume={costume} motion="full" />
       </span>
     </button>
   );

@@ -1,4 +1,9 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import type { CostumeId } from "@/lib/costumes";
+import { CostumeSprite } from "@/components/common/CostumeSprite";
+import { useCostume } from "@/components/providers/CostumeProvider";
 import { PX, pixelRects } from "@/components/common/pixel";
 
 export type MascotMood = "happy" | "worried" | "sleepy" | "celebrate";
@@ -12,6 +17,8 @@ interface MascotProps {
    * plus keringat / zzz / kilau. Semua gerak mati otomatis kalau "kurangi gerakan" aktif.
    */
   motion?: "none" | "blink" | "full";
+  /** Kosong = kostum yang sedang dipakai pengguna. */
+  costume?: CostumeId;
   className?: string;
 }
 
@@ -57,7 +64,11 @@ const MOOD_MOTION: Record<MascotMood, string> = {
 };
 
 /** Koin, maskot sprite 8-bit aplikasi. Dekoratif saja. */
-export function Mascot({ size = 80, mood = "happy", motion = "none", className }: MascotProps) {
+export function Mascot({ size = 80, mood = "happy", motion = "none", costume, className }: MascotProps) {
+  const worn = useCostume().costume;
+  const outfit = costume ?? worn;
+  // Di balik kacamata, mata tetap terbuka walau sedang girang
+  const eyes = mood === "celebrate" && outfit !== "glasses" ? EYES_HAPPY : EYES_OPEN;
   const full = motion === "full";
   const blinks = motion !== "none" && mood !== "sleepy" && mood !== "celebrate";
   return (
@@ -70,18 +81,20 @@ export function Mascot({ size = 80, mood = "happy", motion = "none", className }
       className={cn("shrink-0 overflow-visible", full && MOOD_MOTION[mood], className)}
     >
       {pixelRects(BODY, PALETTE, "b")}
+      {outfit === "glasses" && <CostumeSprite id="glasses" />}
       {mood === "worried" && draw(BROWS_WORRIED, "w")}
 
       {mood === "sleepy" ? (
         draw(EYES_SHUT, "s")
       ) : (
         <>
-          <g className={cn(blinks && "motion-safe:animate-koin-blink")}>{draw(mood === "celebrate" ? EYES_HAPPY : EYES_OPEN, "e")}</g>
+          <g className={cn(blinks && "motion-safe:animate-koin-blink")}>{draw(eyes, "e")}</g>
           {/* Kedip: mata terbuka hilang sekejap, garis mata tertutup muncul */}
           {blinks && <g className="opacity-0 motion-safe:animate-koin-blink-shut">{draw(EYES_SHUT, "k")}</g>}
         </>
       )}
       {draw(MOUTH[mood], "m")}
+      {outfit !== "glasses" && <CostumeSprite id={outfit} />}
 
       {/* Efek mood: keringat, zzz, kilau */}
       {full && mood === "worried" && (
