@@ -1,3 +1,4 @@
+import { budgetSpent, type BudgetExpense } from "@/lib/budget-spent";
 import { formatCurrency, getPeriodRange } from "@/lib/utils";
 
 /** Disimpan di auth user_metadata.reminders — tidak perlu kolom/migrasi baru. */
@@ -43,12 +44,6 @@ interface DebtInput {
   due_date: string | null;
 }
 
-interface ExpenseInput {
-  category_id: string | null;
-  amount: number;
-  date: string;
-}
-
 function toDateStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -62,7 +57,7 @@ export function computeReminders({
   now = new Date(),
 }: {
   budgets: BudgetInput[];
-  expenses: ExpenseInput[];
+  expenses: BudgetExpense[];
   debts: DebtInput[];
   prefs: ReminderPrefs;
   now?: Date;
@@ -73,10 +68,8 @@ export function computeReminders({
 
   if (prefs.budget) {
     for (const b of budgets) {
-      const { start, end } = getPeriodRange(b.period, now);
-      const spent = expenses
-        .filter((t) => t.category_id === b.category_id && t.date.slice(0, 10) >= start && t.date.slice(0, 10) < end)
-        .reduce((sum, t) => sum + Number(t.amount), 0);
+      const { start } = getPeriodRange(b.period, now);
+      const spent = budgetSpent(b, expenses, now);
       const percent = Number(b.amount) > 0 ? (spent / Number(b.amount)) * 100 : 0;
       // alert_threshold disimpan sebagai pecahan (0.8 = 80%)
       const raw = Number(b.alert_threshold ?? 0.8);
