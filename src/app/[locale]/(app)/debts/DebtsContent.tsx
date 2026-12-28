@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn, formatCurrency } from "@/lib/utils";
 import { localNow, toDateStr } from "@/lib/payday";
-import { readSplitName } from "@/lib/split";
+import { readSplitName, RECEIVABLE_PREFIX } from "@/lib/split";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { HpRow } from "@/components/common/HpBar";
@@ -172,7 +172,7 @@ export function DebtsContent({ user, initialDebts, accounts, categories, justSpl
         amount,
         type: isPayable ? "expense" : "income",
         date: toDateStr(localNow()),
-        note: `(${isPayable ? "Utang" : "Piutang"}) ${debtName}`,
+        note: `${isPayable ? "(Utang) " : RECEIVABLE_PREFIX}${debtName}`,
       });
       if (txError) throw new Error("Gagal mencatat transaksi: " + txError.message);
 

@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
 import { localNow, toDateStr } from "@/lib/payday";
+import { isPassThrough } from "@/lib/split";
 import { STREAK_DAYS, XP_PER_STREAK, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
 import type { QuickFavorite } from "@/lib/quick-add";
 import type { Transaction, Account, Budget, Category, Debt } from "@/types/domain";
@@ -63,7 +64,7 @@ export function DashboardContent({
   const todayTransactions = transactions.filter((tx) => tx.date.slice(0, 10) === todayStr);
 
   // Koin mengomentari jajan terakhir hari ini; kalau belum ada, keadaan jatahnya
-  const lastExpense = todayTransactions.find((tx) => tx.type === "expense");
+  const lastExpense = todayTransactions.find((tx) => tx.type === "expense" && !isPassThrough(tx));
   const lastTxDate = transactions[0]?.date.slice(0, 10);
   const idleDays = lastTxDate ? Math.round((Date.parse(todayStr) - Date.parse(lastTxDate)) / 86_400_000) : 0;
   const isPaydayToday = Boolean(payday) && cycle.dayIndex === 1 && income > 0;

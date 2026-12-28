@@ -2,7 +2,7 @@ import type { Transaction } from "@/types/domain";
 import { dailyAllowance, type DailyAllowance } from "./allowance";
 import { localNow, toDateStr } from "./payday";
 
-type CheckTransaction = Pick<Transaction, "type" | "amount" | "date">;
+type CheckTransaction = Pick<Transaction, "type" | "amount" | "date" | "note">;
 
 export interface SpendingCheck {
   before: DailyAllowance<CheckTransaction>;
@@ -19,7 +19,7 @@ export interface SpendingCheck {
  */
 export function checkSpending(transactions: CheckTransaction[], payday: number | null, amount: number, now: Date = localNow()): SpendingCheck {
   const before = dailyAllowance(transactions, payday, now);
-  const after = dailyAllowance([...transactions, { type: "expense", amount, date: toDateStr(now) }], payday, now);
+  const after = dailyAllowance([...transactions, { type: "expense", amount, date: toDateStr(now), note: null }], payday, now);
   const days = before.cycle.daysLeft - 1;
   // Selama belanja hari ini masih di dalam jatah, jatah besok tidak berubah. Kalau lewat, sisa uangnya dibagi ulang.
   const next = (a: DailyAllowance<CheckTransaction>) => (a.sisa >= 0 ? a.jatah : Math.max(0, Math.floor((a.income - a.expense) / days)));
