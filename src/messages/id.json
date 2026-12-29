@@ -669,5 +669,108 @@
       "caping": "Caping",
       "crown": "Mahkota"
     }
+  },
+  "recap": {
+    "title": "Rekap {month}",
+    "step": "Halaman {step} dari {total}",
+    "close": "Tutup rekap",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "done": "Selesai",
+    "weekdays": "Sn Sl Rb Km Jm Sb Mg",
+    "other": "Lainnya",
+    "days": "{count} hari",
+    "more": "+{count} lagi",
+    "card": {
+      "title": "Rekap {month} siap",
+      "days": "{count} hari selesai.",
+      "question": "Apa yang paling boros?",
+      "open": "Buka rekap",
+      "later": "Nanti",
+      "saved": "Rekap disimpan di halaman Statistik"
+    },
+    "koin": {
+      "payday": "Gajian masuk! Lihat dulu hasil bulan kemarin, yuk.",
+      "ready": "Rekap {month} sudah jadi. Lihat dulu, yuk!"
+    },
+    "list": {
+      "title": "Rekap bulanan",
+      "open": "Buka rekap {month}"
+    },
+    "stars": {
+      "title": "Bulan tamat!",
+      "label": "{count} dari 3 bintang",
+      "left": "Uang bersisa",
+      "from": "Dari {amount} yang masuk",
+      "noIncome": "Belum ada pemasukan yang tercatat",
+      "records": "Rajin mencatat",
+      "safe": "Hari aman",
+      "target": "Target {count} hari",
+      "short": "Target {target} hari. {count, plural, =1 {Kurang satu!} other {Kurang #.}}",
+      "next": "Lihat musuhmu"
+    },
+    "boss": {
+      "title": "Bos bulan ini:",
+      "drains": "Menyedot {percent}%",
+      "share": "{name}, {percent} persen dari pengeluaran",
+      "attacks": "Menyerang",
+      "times": "{count} kali",
+      "average": "Rata-rata sekali serang",
+      "biggest": "Pukulan terbesar",
+      "minions": "Anak buahnya"
+    },
+    "day": {
+      "title": "Hari terboros",
+      "journey": "{count} hari perjalananmu",
+      "safe": "Aman",
+      "broken": "Jebol",
+      "empty": "Kosong",
+      "state": {
+        "safe": "aman",
+        "broken": "jebol",
+        "empty": "tanpa catatan"
+      },
+      "koin": {
+        "none": "Tidak ada hari yang jebol. Rapi banget!",
+        "weekend": "{count} dari {total} hari jebol ada di akhir pekan. {day} bahaya!",
+        "weekday": "{count} dari {total} hari jebol jatuh di hari {day}. Hati-hati, ya!",
+        "scattered": "Cuma {total} hari yang jebol. Bulan depan bisa nol!",
+        "many": "{total} hari jebol. Bulan depan kita kurangi pelan-pelan, ya.",
+        "noIncome": "Belum ada pemasukan yang tercatat, jadi tiap hari belanja dihitung jebol. Catat gajimu, ya!"
+      }
+    },
+    "duel": {
+      "win": "Menang lawan",
+      "lose": "Kalah lawan",
+      "draw": "Seri lawan",
+      "expense": "Keluar",
+      "left": "Sisa uang",
+      "safe": "Hari aman",
+      "up": "Naik {value}",
+      "down": "Turun {value}",
+      "same": "Sama",
+      "saved": "Paling hemat: {name}",
+      "risen": "Paling naik: {name}"
+    },
+    "first": {
+      "title": "Rekor pertamamu",
+      "subtitle": "Belum ada bulan lalu untuk dilawan.",
+      "records": "Hari mencatat",
+      "koin": "Ini rekormu. {month} nanti kita kalahkan!"
+    },
+    "mission": {
+      "title": "Misi {month}",
+      "by": "Saran Koin",
+      "shield": "Perisai {name} {amount}",
+      "rise": "{month} {amount}, {previousMonth} {previous}",
+      "top": "{name} {month} {amount}, terbesar",
+      "plain": "{name} {month} {amount}",
+      "now": "Perisaimu sekarang {amount}",
+      "install": "Pasang perisai",
+      "shrink": "Kecilkan perisai",
+      "installed": "Perisai terpasang",
+      "done": "Perisai {name} {amount} terpasang, dihitung mulai hari ini",
+      "error": "Gagal memasang perisai"
+    }
   }
 }

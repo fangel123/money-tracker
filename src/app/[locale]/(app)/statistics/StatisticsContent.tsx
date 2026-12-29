@@ -1,9 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dailyAllowance } from "@/lib/allowance";
 import { localNow, toDateStr } from "@/lib/payday";
+import type { RecapCycle } from "@/lib/recap";
 import { cn, formatCompact, formatCurrency, formatDate, getPeriodRange } from "@/lib/utils";
 import { HpRow, type HpTone } from "@/components/common/HpBar";
 import { LogRow } from "@/components/common/LogRow";
@@ -11,6 +14,8 @@ import { MascotBubble } from "@/components/common/MascotBubble";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PixelLabel } from "@/components/common/Panel";
 import { PillTabs } from "@/components/common/PillTabs";
+import { PixelIcon } from "@/components/common/pixel";
+import { recapFormat } from "@/lib/recap-format";
 
 type Period = "weekly" | "monthly" | "yearly";
 
@@ -43,7 +48,15 @@ function sumBy(txs: StatTransaction[], type: "income" | "expense") {
   return txs.filter((t) => t.type === type).reduce((sum, t) => sum + Number(t.amount), 0);
 }
 
-export function StatisticsContent({ transactions, payday }: { transactions: StatTransaction[]; payday: number | null }) {
+interface StatisticsContentProps {
+  locale: "id" | "en";
+  transactions: StatTransaction[];
+  payday: number | null;
+  /** Siklus tamat yang rekapnya bisa dibuka, yang terbaru dulu. */
+  recaps: RecapCycle[];
+}
+
+export function StatisticsContent({ locale, transactions, payday, recaps }: StatisticsContentProps) {
   const [period, setPeriod] = useState<Period>("monthly");
   const meta = PERIODS.find((p) => p.value === period)!;
 
@@ -137,6 +150,8 @@ export function StatisticsContent({ transactions, payday }: { transactions: Stat
 
           <MascotBubble mood={top && topShare >= 50 ? "worried" : "happy"} lines={lines} />
 
+          <RecapList locale={locale} recaps={recaps} />
+
           <section>
             <PixelLabel tone="pink">Paling boros {meta.noun}</PixelLabel>
             {stats.categories.length === 0 ? (
@@ -170,6 +185,36 @@ export function StatisticsContent({ transactions, payday }: { transactions: Stat
         </div>
       </div>
     </div>
+  );
+}
+
+/** Rekap bulan-bulan yang sudah tamat; yang ditunda di BASE dibuka lagi dari sini. */
+function RecapList({ locale, recaps }: { locale: "id" | "en"; recaps: RecapCycle[] }) {
+  const t = useTranslations("recap.list");
+  const format = recapFormat(locale);
+  if (recaps.length === 0) return null;
+  return (
+    <section>
+      <PixelLabel tone="yellow">{t("title")}</PixelLabel>
+      <ul className="mt-1.5">
+        {recaps.map((r) => (
+          <li key={r.month}>
+            <Link
+              href={`/statistics/recap?month=${r.month}`}
+              aria-label={t("open", { month: format.month(r.month) })}
+              className="flex min-h-[36px] items-center gap-2 leading-none hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span aria-hidden="true">&gt;</span>
+              <span className="min-w-0 flex-1 truncate">{format.month(r.month)}</span>
+              <span className="shrink-0 text-sm text-muted-foreground">
+                {format.day(r.start)} – {format.day(r.lastDay)}
+              </span>
+              <PixelIcon name="right" className="w-2" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -665,5 +665,108 @@
       "caping": "Farmer hat",
       "crown": "Crown"
     }
+  },
+  "recap": {
+    "title": "{month} recap",
+    "step": "Page {step} of {total}",
+    "close": "Close recap",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "weekdays": "Mo Tu We Th Fr Sa Su",
+    "other": "Other",
+    "days": "{count, plural, =1 {1 day} other {# days}}",
+    "more": "+{count} more",
+    "card": {
+      "title": "{month} recap ready",
+      "days": "{count} days done.",
+      "question": "What cost the most?",
+      "open": "Open recap",
+      "later": "Later",
+      "saved": "The recap is saved on the Statistics page"
+    },
+    "koin": {
+      "payday": "Payday! Let's look at last month first.",
+      "ready": "Your {month} recap is ready. Take a look!"
+    },
+    "list": {
+      "title": "Monthly recaps",
+      "open": "Open the {month} recap"
+    },
+    "stars": {
+      "title": "Month cleared!",
+      "label": "{count} of 3 stars",
+      "left": "Money left",
+      "from": "From {amount} earned",
+      "noIncome": "No income recorded yet",
+      "records": "Kept records",
+      "safe": "Safe days",
+      "target": "Goal {count} days",
+      "short": "Goal {target} days. {count, plural, =1 {One short!} other {# short.}}",
+      "next": "See your enemy"
+    },
+    "boss": {
+      "title": "Boss this month:",
+      "drains": "Drained {percent}%",
+      "share": "{name}, {percent} percent of spending",
+      "attacks": "Attacks",
+      "times": "{count, plural, =1 {once} other {# times}}",
+      "average": "Average per attack",
+      "biggest": "Biggest hit",
+      "minions": "Its minions"
+    },
+    "day": {
+      "title": "Costliest day",
+      "journey": "Your {count}-day journey",
+      "safe": "Safe",
+      "broken": "Broken",
+      "empty": "Empty",
+      "state": {
+        "safe": "safe",
+        "broken": "over the allowance",
+        "empty": "no records"
+      },
+      "koin": {
+        "none": "Not a single broken day. So tidy!",
+        "weekend": "{count} of {total} broken days fell on a weekend. Watch out for {day}!",
+        "weekday": "{count} of {total} broken days fell on a {day}. Be careful!",
+        "scattered": "Only {total, plural, =1 {1 broken day} other {# broken days}}. Next month could be zero!",
+        "many": "{total} broken days. Let's bring that down next month.",
+        "noIncome": "No income recorded yet, so every spending day counts as broken. Add your salary!"
+      }
+    },
+    "duel": {
+      "win": "You beat",
+      "lose": "You lost to",
+      "draw": "A draw with",
+      "expense": "Spent",
+      "left": "Money left",
+      "safe": "Safe days",
+      "up": "Up {value}",
+      "down": "Down {value}",
+      "same": "Same",
+      "saved": "Saved most: {name}",
+      "risen": "Rose most: {name}"
+    },
+    "first": {
+      "title": "Your first record",
+      "subtitle": "No previous month to battle yet.",
+      "records": "Recorded days",
+      "koin": "This is your record. Let's beat it in {month}!"
+    },
+    "mission": {
+      "title": "{month} mission",
+      "by": "Koin's tip",
+      "shield": "{name} shield {amount}",
+      "rise": "{month} {amount}, {previousMonth} {previous}",
+      "top": "{name} in {month} {amount}, the biggest",
+      "plain": "{name} in {month} {amount}",
+      "now": "Your shield is {amount} now",
+      "install": "Set up shield",
+      "shrink": "Shrink shield",
+      "installed": "Shield is up",
+      "done": "{name} shield {amount} is up, counting from today",
+      "error": "Could not set up the shield"
+    }
   }
 }

@@ -61,6 +61,7 @@ interface HpRowProps {
   value: React.ReactNode;
   percent: number;
   tone?: HpTone;
+  segments?: number;
   barLabel?: string;
   /** Baris kecil di bawah bar. */
   note?: React.ReactNode;
@@ -70,7 +71,7 @@ interface HpRowProps {
 }
 
 /** Baris tanpa kotak: nama kiri, angka kanan, bar tipis di bawahnya. Dipakai di Budget, Quest, Utang, Statistik. */
-export function HpRow({ name, value, percent, tone = "green", barLabel, note, action, className }: HpRowProps) {
+export function HpRow({ name, value, percent, tone = "green", segments, barLabel, note, action, className }: HpRowProps) {
   const broken = tone === "broken";
   return (
     <div className={cn("min-w-0", className)}>
@@ -79,7 +80,7 @@ export function HpRow({ name, value, percent, tone = "green", barLabel, note, ac
         <span className={cn("shrink-0", broken ? "motion-safe:animate-koin-flash" : "text-muted-foreground")}>{value}</span>
         {action}
       </div>
-      <HpBar percent={percent} tone={tone} label={barLabel} className="mt-1" />
+      <HpBar percent={percent} tone={tone} segments={segments} label={barLabel} className="mt-1" />
       {note && <p className="mt-1.5 text-xs normal-case text-muted-foreground">{note}</p>}
     </div>
   );
