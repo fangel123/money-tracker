@@ -4,22 +4,34 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
+import { skipLeftover } from "@/app/[locale]/(app)/dashboard/actions";
 import { saveRecapSeen } from "@/app/[locale]/(app)/statistics/recap/actions";
-import { recapFormat } from "@/lib/recap-format";
+import { useRefreshData } from "@/hooks/use-refresh-data";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
+import type { BossWeek } from "@/lib/boss";
+import { newCostume } from "@/lib/costumes";
+import type { HeldItem } from "@/lib/held";
+import { allowanceAfterSaving, depositAmount, suggestDeposit, type Leftover } from "@/lib/leftover";
 import { localNow, toDateStr } from "@/lib/payday";
 import { isPassThrough } from "@/lib/split";
 import { STREAK_DAYS, XP_PER_STREAK, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
 import type { QuickFavorite } from "@/lib/quick-add";
 import type { RecapCycle } from "@/lib/recap";
-import type { Transaction, Account, Budget, Category, Debt } from "@/types/domain";
+import { recapFormat } from "@/lib/recap-format";
+import { isSaving } from "@/lib/saving";
+import { checkSpending } from "@/lib/spending-check";
+import type { Transaction, Account, Budget, Category, Debt, Goal } from "@/types/domain";
 import type { MascotMood } from "@/components/common/Mascot";
 import { HpBar, hpTone } from "@/components/common/HpBar";
+import { celebrateKoin } from "@/components/common/LiveMascot";
 import { LogRow } from "@/components/common/LogRow";
 import { MascotBubble } from "@/components/common/MascotBubble";
 import { Panel, PixelLabel } from "@/components/common/Panel";
 import { PixelCoin, PixelIcon } from "@/components/common/pixel";
+import { BossWonDialog } from "@/components/dashboard/BossWonDialog";
+import { HeldCard } from "@/components/dashboard/HeldCard";
+import { DepositCard, LeftoverCard, type Deposit } from "@/components/dashboard/LeftoverCard";
 import { LevelUpDialog } from "@/components/dashboard/LevelUpDialog";
 import { QuickAdd } from "@/components/dashboard/QuickAdd";
 import { RecapCard } from "@/components/dashboard/RecapCard";
@@ -41,6 +53,14 @@ interface DashboardContentProps {
   seenLevel: number | null;
   /** Siklus yang baru tamat dan rekapnya belum dibuka. */
   recap: RecapCycle | null;
+  /** Barang tahanan yang sudah lewat tiga hari, yang terlama dulu. */
+  dueItems: HeldItem[];
+  /** Sisa jatah kemarin yang belum dijawab. */
+  leftover: Leftover | null;
+  /** Misi tabungan yang belum tercapai. */
+  goals: Goal[];
+  /** Bos mingguan yang baru kalah dan belum diumumkan. */
+  bossWin: BossWeek | null;
 }
 
 const LOG_LIMIT = 8;
@@ -58,11 +78,25 @@ export function DashboardContent({
   xp,
   seenLevel,
   recap,
+  dueItems,
+  leftover,
+  goals,
+  bossWin,
 }: DashboardContentProps) {
   const ct = useTranslations("common");
   const rt = useTranslations("recap");
+  const lt = useTranslations("leftover");
+  const ht = useTranslations("held");
+  const kt = useTranslations("check.koin");
+  const refreshData = useRefreshData();
   const [postponed, setPostponed] = useState(false);
   const recapCycle = postponed ? null : recap;
+  const [forgotten, setForgotten] = useState<string[]>([]);
+  const [skipped, setSkipped] = useState(false);
+  const [deposit, setDeposit] = useState<Deposit | null>(null);
+  const [pick, setPick] = useState(() => suggestDeposit(transactions, goals, accounts));
+  // Satu hadiah sekaligus: kostum baru diumumkan dulu, baru bos yang kalah
+  const [levelSeen, setLevelSeen] = useState(() => seenLevel === null || !newCostume(seenLevel, levelFromXp(xp).level));
   const intlLocale = locale === "id" ? "id-ID" : "en-US";
   const money = (amount: number) => formatCurrency(amount, "IDR", intlLocale);
 
@@ -76,7 +110,7 @@ export function DashboardContent({
   const todayTransactions = transactions.filter((tx) => tx.date.slice(0, 10) === todayStr);
 
   // Koin mengomentari jajan terakhir hari ini; kalau belum ada, keadaan jatahnya
-  const lastExpense = todayTransactions.find((tx) => tx.type === "expense" && !isPassThrough(tx));
+  const lastExpense = todayTransactions.find((tx) => tx.type === "expense" && !isPassThrough(tx) && !isSaving(tx));
   const lastTxDate = transactions[0]?.date.slice(0, 10);
   const idleDays = lastTxDate ? Math.round((Date.parse(todayStr) - Date.parse(lastTxDate)) / 86_400_000) : 0;
   const isPaydayToday = Boolean(payday) && cycle.dayIndex === 1 && income > 0;
@@ -108,7 +142,38 @@ export function DashboardContent({
             : recapMonth
               ? rt("koin.ready", { month: recapMonth })
               : "HP masih penuh.\nMau jajan apa hari ini?";
+  // Paling banyak satu kartu supaya BASE tidak penuh: rekap, lalu barang tahanan, lalu sisa jatah kemarin
+  const heldItem = recapCycle ? undefined : dueItems.find((i) => !forgotten.includes(i.id));
+  const offer = recapCycle || heldItem || skipped || deposit ? null : leftover;
+  const goal = goals.find((g) => g.id === pick.goalId) ?? goals[0] ?? null;
+  const offerAmount = offer ? (goal ? depositAmount(offer.amount, goal) : offer.amount) : 0;
+  const wallet = accounts.find((a) => a.id === pick.accountId);
+
+  /** Kalimat Koin untuk kartu yang sedang tampil: apa jadinya kalau diikuti. */
+  const cardLines = (): { mood: MascotMood; lines: string[] } | null => {
+    if (heldItem) {
+      const { after, tomorrow, moneyLeft } = checkSpending(transactions, payday, heldItem.amount, today);
+      if (after.income === 0) return { mood: "happy", lines: [ht("koin.noIncome")] };
+      if (moneyLeft < 0) return { mood: "worried", lines: [ht("koin.short", { amount: money(-moneyLeft) })] };
+      if (!after.broken) return { mood: "happy", lines: [ht("koin.fits")] };
+      if (!tomorrow) return { mood: "worried", lines: [ht("koin.lastDay")] };
+      return { mood: "worried", lines: [ht(payday ? "koin.buyPayday" : "koin.buyMonth", { amount: money(tomorrow.after) })] };
+    }
+    if (offer) {
+      if (!goal) return { mood: "happy", lines: [lt("koin.noGoal", { amount: money(offer.amount) })] };
+      const line = lt("koin.offer", { amount: money(allowanceAfterSaving(transactions, payday, offerAmount, today).jatah) });
+      const short = wallet && Number(wallet.balance) < offerAmount;
+      return { mood: "happy", lines: short ? [line, kt("walletShort", { wallet: wallet.name, amount: money(Number(wallet.balance)) })] : [line] };
+    }
+    if (deposit) {
+      const key = deposit.current >= deposit.target ? "koin.reached" : percent === 100 ? "koin.savedFull" : "koin.saved";
+      return { mood: "celebrate", lines: [lt(key, { goal: deposit.goal })] };
+    }
+    return null;
+  };
+  const card = cardLines();
   const lines = [
+    ...(card?.lines ?? []),
     firstLine,
     broken ? `Lewat ${money(-sisa)} dari jatah hari ini.` : `Sisa jatah hari ini ${money(Math.max(0, sisa))}.`,
     `${cycle.daysLeft} hari lagi sampai ${payday ? "gajian" : "akhir bulan"}.`,
@@ -130,7 +195,8 @@ export function DashboardContent({
   return (
     <div className="flex flex-1 flex-col">
       <h1 className="sr-only">Dashboard</h1>
-      <LevelUpDialog level={level} seenLevel={seenLevel} />
+      <LevelUpDialog level={level} seenLevel={seenLevel} onClose={() => setLevelSeen(true)} />
+      {bossWin && levelSeen && <BossWonDialog week={bossWin} locale={locale} />}
 
       {/* HUD pemain */}
       <div className="flex items-center gap-2.5 pl-[3px]">
@@ -175,7 +241,40 @@ export function DashboardContent({
             />
           )}
 
-          <MascotBubble mood={mood} lines={lines} className="whitespace-pre-line" />
+          {heldItem && <HeldCard key={heldItem.id} item={heldItem} money={money} onForgotten={() => setForgotten((ids) => [...ids, heldItem.id])} />}
+
+          {offer && (
+            <LeftoverCard
+              leftover={offer}
+              goals={goals}
+              accounts={accounts}
+              goal={goal}
+              accountId={wallet?.id ?? null}
+              amount={offerAmount}
+              money={money}
+              onPick={(next) => setPick((current) => ({ ...current, ...next }))}
+              onSaved={(saved) => {
+                setDeposit(saved);
+                celebrateKoin();
+                refreshData();
+              }}
+              onSkip={() => {
+                setSkipped(true);
+                skipLeftover(offer.day)
+                  .then(refreshData)
+                  .catch(() => undefined);
+              }}
+            />
+          )}
+          {deposit && !recapCycle && !heldItem && <DepositCard deposit={deposit} money={money} />}
+
+          {/* Kunci baru saat kartunya berganti, supaya Koin mulai lagi dari kalimat pertama */}
+          <MascotBubble
+            key={heldItem?.id ?? (offer ? "offer" : deposit ? "deposit" : "status")}
+            mood={card?.mood ?? mood}
+            lines={lines}
+            className="whitespace-pre-line"
+          />
 
           {alerts.length > 0 && (
             <Link
@@ -212,7 +311,7 @@ export function DashboardContent({
                   className="py-0"
                   name={logLabel(tx, accounts, categories)}
                   value={`${tx.type === "income" ? "+" : tx.type === "expense" ? "−" : ""}${money(Number(tx.amount))}`}
-                  valueClassName={tx.type === "income" ? "text-income" : tx.type === "expense" ? "text-expense" : "text-signal"}
+                  valueClassName={tx.type === "income" ? "text-income" : tx.type === "expense" && !isSaving(tx) ? "text-expense" : "text-signal"}
                 />
               ))}
               {todayTransactions.length > LOG_LIMIT && (

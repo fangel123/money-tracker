@@ -91,6 +91,16 @@ describe("buildRecap", () => {
     expect(recap).toMatchObject({ income: 3_000_000, expense: 0, recordedDays: 3, safeDays: 3, brokenDays: 0, categories: [], topDay: null });
   });
 
+  it("uang yang ditabung bukan belanja: tidak jadi bos dan tetap dihitung sisa", () => {
+    const recap = buildRecap(
+      [gaji(nov(1)), keluar(40_000, nov(2)), keluar(800_000, nov(3), "Tabungan", "(Tabungan) Liburan")],
+      november
+    );
+    expect(recap).toMatchObject({ expense: 40_000, left: 2_960_000, recordedDays: 3, brokenDays: 0 });
+    expect(recap.categories.map((c) => c.name)).toEqual(["Makanan"]);
+    expect(recap.topDay?.date).toBe(nov(2));
+  });
+
   it("menandai tiap hari: aman, jebol, atau kosong", () => {
     // Jatah hari pertama 100.000
     const recap = buildRecap([gaji(nov(1)), keluar(100_000, nov(1)), keluar(100_001, nov(2))], november);

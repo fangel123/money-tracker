@@ -1,6 +1,9 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { readReminderPrefs } from "@/lib/reminders";
+import { newBossWin, readBossSeen } from "@/lib/boss";
+import { readHeld, sortHeld } from "@/lib/held";
+import { readLeftoverSeen, yesterdayLeftover } from "@/lib/leftover";
 import { localNow, readPayday } from "@/lib/payday";
 import { readFavorites } from "@/lib/quick-add";
 import { readSeenLevel } from "@/lib/costumes";
@@ -8,7 +11,8 @@ import { questXp } from "@/lib/quest";
 import { finishedCycles, isRecapReady, readRecapSeen } from "@/lib/recap";
 import { getBudgetsWithSpent } from "@/lib/queries/budgets";
 import { getRecentData } from "@/lib/queries/recent";
-import { getRecordDates } from "@/lib/queries/record-dates";
+import { getRecordDates } from "@/lib/queries/records";
+import type { Goal } from "@/types/domain";
 import { DashboardContent } from "./DashboardContent";
 
 export default async function DashboardPage({
@@ -30,11 +34,12 @@ export default async function DashboardPage({
   const now = localNow();
 
   // Fetch dashboard data
-  const [{ transactions, accounts, categories }, budgets, { data: debts }, { data: profile }, recordDates] = await Promise.all([
+  const [{ transactions, accounts, categories }, budgets, { data: debts }, { data: profile }, { data: goals }, recordDates] = await Promise.all([
     getRecentData(supabase, user.id, now),
     getBudgetsWithSpent(supabase, user.id, now),
     supabase.from("debts").select("*").eq("user_id", user.id).eq("status", "active"),
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
+    supabase.from("goals").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
     getRecordDates(supabase, user.id),
   ]);
 
@@ -56,6 +61,9 @@ export default async function DashboardPage({
   const seen = readRecapSeen(user.user_metadata);
   const recapReady = (!seen || finished.month > seen) && isRecapReady(transactions, finished);
 
+  // Sisa jatah kemarin, selama tawarannya belum dijawab
+  const leftover = yesterdayLeftover(transactions, payday, now);
+
   // Banner peringatan ikut pengaturan Pengingat di halaman Pengaturan
   const reminderPrefs = readReminderPrefs(user.user_metadata);
 
@@ -70,6 +78,10 @@ export default async function DashboardPage({
       debtReminders={reminderPrefs.debt ? debtReminders : []}
       payday={payday}
       recap={recapReady ? finished : null}
+      dueItems={sortHeld(readHeld(user.user_metadata).items, now).due}
+      leftover={leftover && leftover.day !== readLeftoverSeen(user.user_metadata) ? leftover : null}
+      goals={((goals || []) as Goal[]).filter((g) => Number(g.current_amount) < Number(g.target_amount))}
+      bossWin={newBossWin(transactions, payday, readBossSeen(user.user_metadata), now)}
       favorites={readFavorites(user.user_metadata)}
       seenLevel={readSeenLevel(user.user_metadata)}
       xp={questXp(recordDates ?? transactions.map((t) => t.date))}

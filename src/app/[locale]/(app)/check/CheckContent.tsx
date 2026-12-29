@@ -5,8 +5,10 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import { useRefreshData } from "@/hooks/use-refresh-data";
+import { holdItem, settleHeldItem } from "@/app/[locale]/(app)/held/actions";
 import { createTransaction } from "@/app/[locale]/(app)/transactions/actions";
 import { dailyAllowance } from "@/lib/allowance";
+import { MAX_HELD, type HeldItem } from "@/lib/held";
 import { localNow, toDateStr } from "@/lib/payday";
 import type { BudgetWithSpent } from "@/lib/queries/budgets";
 import { parseQuickEntry, type QuickDraft } from "@/lib/quick-add";
@@ -30,6 +32,8 @@ interface CheckContentProps {
   categories: Category[];
   budgets: BudgetWithSpent[];
   payday: number | null;
+  /** Barang dari daftar tahan yang sedang dicek ulang. */
+  heldItem: HeldItem | null;
   initialText: string;
   initialCategoryId: string;
   initialAccountId: string;
@@ -43,6 +47,7 @@ export function CheckContent({
   categories,
   budgets,
   payday,
+  heldItem,
   initialText,
   initialCategoryId,
   initialAccountId,
@@ -114,6 +119,10 @@ export function CheckContent({
     );
   }
 
+  const itemName = draft?.note || category?.name || "";
+  // Masih barang yang sama walau harganya diubah; kalau teksnya sudah diganti barang lain, daftarnya tidak disentuh
+  const heldId = heldItem && itemName.toLowerCase() === heldItem.name.toLowerCase() ? heldItem.id : undefined;
+
   const buy = async () => {
     if (!draft) return;
     if (!draft.accountId || !draft.categoryId) return toast.error(t("needPick"));
@@ -131,16 +140,25 @@ export function CheckContent({
       setSaving(false);
       return toast.error(saved.error || t("error"));
     }
-    toast.success(t("bought", { name: draft.note || category?.name || "", amount: money(draft.amount) }));
+    toast.success(t("bought", { name: itemName, amount: money(draft.amount) }));
+    // Belanjanya sudah tercatat; kalau daftarnya gagal diperbarui, barangnya hanya ditanyakan lagi
+    if (heldId) await settleHeldItem(heldId, "bought").catch(() => undefined);
     celebrateKoin();
     router.push("/dashboard");
     refreshData();
   };
 
-  const hold = () => {
+  const hold = async () => {
     if (!draft) return;
+    setSaving(true);
+    const result = await holdItem({ name: itemName || t("item"), amount: draft.amount, replaceId: heldId }).catch(() => ({ success: false, full: false }));
+    if (!result.success) {
+      setSaving(false);
+      return toast.error(result.full ? t("heldFull", { max: MAX_HELD }) : t("error"));
+    }
     toast.success(t("held", { amount: money(draft.amount) }));
     router.push("/dashboard");
+    refreshData();
   };
 
   const hp = (label: string, state: { sisa: number; percent: number; broken: boolean }, barLabel: string, className: string) => (

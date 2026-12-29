@@ -27,3 +27,17 @@ describe("dailyAllowance dan uang yang cuma lewat", () => {
     expect(lunas.jatah).toBe(biasa.jatah);
   });
 });
+
+describe("dailyAllowance dan setoran tabungan", () => {
+  const simpan = (amount: number, date = "2026-11-20") => tx("expense", amount, date, "(Tabungan) Liburan");
+
+  it("menabung hari ini tidak memotong HP, hanya mengecilkan jatahnya sedikit", () =>
+    // 1.100.000 - 44.000, dibagi 11 hari
+    expect(dailyAllowance([...base, simpan(44_000)], null, now)).toMatchObject({ jatah: 96_000, sisa: 96_000, expenseToday: 0, percent: 100, broken: false }));
+  it("setoran yang lebih besar dari jatah sehari tidak bikin jebol", () =>
+    expect(dailyAllowance([...base, simpan(550_000)], null, now)).toMatchObject({ jatah: 50_000, sisa: 50_000, broken: false }));
+  it("jajan hari ini tetap memotong HP seperti biasa", () =>
+    expect(dailyAllowance([...base, simpan(44_000), tx("expense", 16_000, "2026-11-20", "Bakso")], null, now)).toMatchObject({ jatah: 96_000, sisa: 80_000, expenseToday: 16_000 }));
+  it("uangnya tetap keluar dari siklus ini", () =>
+    expect(dailyAllowance([...base, simpan(44_000, "2026-11-18")], null, now)).toMatchObject({ expense: 1_944_000, jatah: 96_000 }));
+});

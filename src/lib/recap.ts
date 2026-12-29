@@ -1,6 +1,7 @@
 import type { Transaction } from "@/types/domain";
 import { allowanceOn } from "./allowance";
-import { getPayCycle, localNow, toDateStr } from "./payday";
+import { INCOME_WINDOW_DAYS, addDays, daysBetween, getPayCycle, localNow, parseDateStr, toDateStr } from "./payday";
+import { isSaving } from "./saving";
 import { isPassThrough } from "./split";
 
 /**
@@ -24,12 +25,9 @@ export interface RecapCycle {
 
 /** Di bawah seminggu catatan, rekapnya belum bercerita apa-apa. */
 export const MIN_RECORDED_DAYS = 7;
-/** Rentang pemasukan yang dipakai mencari hari gajian, sama dengan data di BASE (lihat getRecentData). */
-const INCOME_WINDOW_DAYS = 70;
 
-const fromStr = (date: string) => new Date(`${date.slice(0, 10)}T00:00:00`);
-const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
-const daysBetween = (from: string, to: string) => Math.round((fromStr(to).getTime() - fromStr(from).getTime()) / 86_400_000);
+/** Belanja sungguhan: bukan talangan teman dan bukan setoran tabungan. */
+const isSpending = (tx: CycleTransaction) => tx.type === "expense" && !isPassThrough(tx) && !isSaving(tx);
 const within = (cycle: RecapCycle) => (tx: { date: string }) => tx.date.slice(0, 10) >= cycle.start && tx.date.slice(0, 10) < cycle.end;
 
 /**
@@ -63,7 +61,7 @@ export function finishedCycles(transactions: CycleTransaction[], payday: number 
 
 export function isRecapReady(transactions: CycleTransaction[], cycle: RecapCycle) {
   const rows = transactions.filter(within(cycle));
-  return new Set(rows.map((tx) => tx.date.slice(0, 10))).size >= MIN_RECORDED_DAYS && rows.some((tx) => tx.type === "expense" && !isPassThrough(tx));
+  return new Set(rows.map((tx) => tx.date.slice(0, 10))).size >= MIN_RECORDED_DAYS && rows.some(isSpending);
 }
 
 export type DayState = "safe" | "broken" | "empty";
@@ -85,7 +83,9 @@ export interface Recap {
   lastDay: string;
   length: number;
   income: number;
+  /** Tanpa setoran tabungan. */
   expense: number;
+  /** Termasuk yang sudah ditabung. */
   left: number;
   recordedDays: number;
   safeDays: number;
@@ -103,7 +103,7 @@ export function buildRecap(transactions: RecapTransaction[], cycle: RecapCycle):
   const all = transactions.filter(within(cycle));
   const recorded = new Set(all.map((tx) => tx.date.slice(0, 10)));
   const own = all.filter((tx) => !isPassThrough(tx));
-  const expenses = own.filter((tx) => tx.type === "expense");
+  const expenses = own.filter(isSpending);
   const sum = (rows: RecapTransaction[]) => rows.reduce((total, tx) => total + Number(tx.amount), 0);
   const income = sum(own.filter((tx) => tx.type === "income"));
   const expense = sum(expenses);
@@ -111,7 +111,7 @@ export function buildRecap(transactions: RecapTransaction[], cycle: RecapCycle):
   // Putar ulang jatah tiap hari dengan catatan yang sudah ada sampai hari itu
   const length = daysBetween(cycle.start, cycle.end);
   const days = Array.from({ length }, (_, i) => {
-    const date = toDateStr(addDays(fromStr(cycle.start), i));
+    const date = toDateStr(addDays(parseDateStr(cycle.start), i));
     if (!recorded.has(date)) return { date, state: "empty" as const };
     const known = own.filter((tx) => tx.date.slice(0, 10) <= date);
     const { broken } = allowanceOn(known, date, Math.max(1, daysBetween(date, cycle.planned)));
@@ -183,7 +183,7 @@ export type BrokenPattern =
 /** Kapan biasanya jebol: akhir pekan, satu hari tertentu, atau terpencar. */
 export function brokenPattern(days: Recap["days"]): BrokenPattern {
   const perWeekday = Array<number>(7).fill(0);
-  for (const d of days) if (d.state === "broken") perWeekday[fromStr(d.date).getDay()]++;
+  for (const d of days) if (d.state === "broken") perWeekday[parseDateStr(d.date).getDay()]++;
   const total = perWeekday.reduce((a, b) => a + b, 0);
   if (total === 0) return { kind: "none", total };
 

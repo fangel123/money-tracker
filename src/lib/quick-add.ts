@@ -1,3 +1,5 @@
+import { isSaving } from "./saving";
+
 /**
  * "Catat cepat": ubah teks bebas seperti "angkot 7rb tunai" atau "+gaji 3jt bca" jadi transaksi.
  * Murni di browser (tanpa AI) — cepat dan gratis. Kategori/akun ditebak dari riwayat transaksi
@@ -136,7 +138,7 @@ export function parseQuickEntry(
   if (noteWords.length) {
     let best = 0;
     for (const h of history) {
-      if (h.type !== type || !h.note) continue;
+      if (h.type !== type || !h.note || isSaving(h)) continue;
       const hw = words(h.note);
       const overlap = noteWords.filter((w) => hw.includes(w)).length + (hw[0] === noteWords[0] ? 1 : 0);
       if (overlap > best) {
@@ -187,7 +189,7 @@ export function parseQuickEntry(
 export function frequentEntries(history: QuickHistory[], exclude: QuickFavorite[], limit = 4): QuickFavorite[] {
   const groups = new Map<string, { item: QuickFavorite; count: number }>();
   for (const h of history) {
-    if ((h.type !== "income" && h.type !== "expense") || !h.note || !h.category_id) continue;
+    if ((h.type !== "income" && h.type !== "expense") || !h.note || !h.category_id || isSaving(h)) continue;
     const key = `${h.type}|${h.note.trim().toLowerCase()}|${Number(h.amount)}|${h.account_id}`;
     const g = groups.get(key);
     if (g) g.count++;

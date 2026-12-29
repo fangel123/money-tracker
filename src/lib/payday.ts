@@ -24,6 +24,24 @@ export function toDateStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** "2026-12-25" menjadi tengah malam setempat. */
+export function parseDateStr(date: string) {
+  return new Date(`${date.slice(0, 10)}T00:00:00`);
+}
+
+export function isDateStr(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value);
+}
+
+/** Tengah malam, `days` hari dari tanggal itu. */
+export function addDays(d: Date, days: number) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+}
+
+export function daysBetween(from: string, to: string) {
+  return Math.round((parseDateStr(to).getTime() - parseDateStr(from).getTime()) / 86_400_000);
+}
+
 const WIB_OFFSET = 7 * 3_600_000;
 
 /**
@@ -40,6 +58,9 @@ export function localNow(now: Date = new Date()): Date {
 const DAY = 86_400_000;
 /** Gaji yang cair sampai sekian hari sebelum perkiraan (mis. karena tanggal merah) tetap dihitung untuk siklus barunya. */
 const EARLY_WINDOW_DAYS = 7;
+
+/** Rentang pemasukan yang dipakai mencari hari gajian, sama dengan data di BASE (lihat getRecentData). */
+export const INCOME_WINDOW_DAYS = 70;
 
 export interface PayCycle {
   /** Inklusif. */

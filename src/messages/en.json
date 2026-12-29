@@ -505,7 +505,8 @@
     "settings": "Settings",
     "reminders": "Reminders",
     "check": "Check first",
-    "split": "Split bill"
+    "split": "Split bill",
+    "held": "Hold list"
   },
   "menu": {
     "title": "Menu",
@@ -531,19 +532,16 @@
       "advisor": "AI chat",
       "settings": "Profile, payday, data",
       "check": "Test before you buy",
-      "split": "Share a bill"
+      "split": "Share a bill",
+      "held": "Wait 3 days first"
     }
   },
   "quest": {
     "title": "Quest",
     "description": "Keep recording, keep leveling up.",
     "level": "Level {level}",
-    "toNext": "{xp} XP to LV {level}",
     "daily": "Daily quest",
     "weekly": "Record 7 days in a row",
-    "streakNone": "Start a streak with one entry today.",
-    "streakGoing": "{days}-day streak. Don't break it!",
-    "streakDone": "{days}-day streak. Quest complete!",
     "today": "Today",
     "recordOne": "Record 1 transaction",
     "keepHp": "Stay within today's allowance",
@@ -593,7 +591,7 @@
     "leftMonth": "Left this month",
     "buy": "Buy it",
     "hold": "Hold off",
-    "held": "Held. {amount} stays in your wallet.",
+    "held": "Held for 3 days. {amount} stays in your wallet.",
     "bought": "Recorded: {name} {amount}",
     "needPick": "Pick a wallet and a category first",
     "error": "Could not save",
@@ -608,7 +606,9 @@
       "noIncome": "No income in this cycle yet, so HP is empty. Record your salary first.",
       "record": "If you buy it, it goes to {category} from {wallet}.",
       "walletShort": "{wallet} only has {amount}, not enough for this."
-    }
+    },
+    "heldFull": "Your hold list is full ({max} items). Decide on the old ones first.",
+    "item": "Item"
   },
   "split": {
     "title": "Split bill",
@@ -724,7 +724,7 @@
       "state": {
         "safe": "safe",
         "broken": "over the allowance",
-        "empty": "no records"
+        "empty": "not counted"
       },
       "koin": {
         "none": "Not a single broken day. So tidy!",
@@ -767,6 +767,119 @@
       "installed": "Shield is up",
       "done": "{name} shield {amount} is up, counting from today",
       "error": "Could not set up the shield"
+    }
+  },
+  "leftover": {
+    "title": "{amount} left yesterday",
+    "question": "Put it in a savings mission?",
+    "noGoal": "No savings mission yet. Want to make one?",
+    "pickGoal": "Pick a mission",
+    "pickWallet": "Pick a wallet",
+    "save": "Save {amount}",
+    "skip": "Skip",
+    "create": "New mission",
+    "error": "Could not save. Please try again.",
+    "answered": "Yesterday's leftover was already handled on another device.",
+    "saved": "Added to your mission",
+    "short": "{amount} to go",
+    "reached": "Reached!",
+    "progress": "{goal}, {percent} percent saved",
+    "koin": {
+      "offer": "If you save it, today's allowance becomes {amount} HP.",
+      "noGoal": "You saved {amount} yesterday. With a mission, it can go straight into savings.",
+      "savedFull": "Nice! {goal} is closer, and your HP is still full.",
+      "saved": "Nice! {goal} is closer, and it didn't cost any HP.",
+      "reached": "{goal} mission reached! Amazing!"
+    }
+  },
+  "held": {
+    "title": "Hold list",
+    "description": "Wait 3 days, then decide.",
+    "notSpent": "Money not spent",
+    "items": "{count, plural, =1 {1 item} other {# items}}",
+    "due": "Time to decide",
+    "waiting": "Still waiting",
+    "since": "On hold since {date}",
+    "waited": "{name}, held {days} of {total} days",
+    "askIn": "{days, plural, =1 {I'll ask tomorrow} other {I'll ask in # days}}",
+    "forget": "Forget it",
+    "buy": "Buy",
+    "forgotten": "{amount} not spent",
+    "checkOther": "Check another item",
+    "error": "Could not save. Please try again.",
+    "card": {
+      "title": "Held for {days} days",
+      "item": "{name} {amount}.",
+      "question": "Still want it?"
+    },
+    "menu": {
+      "label": "Options for {name}",
+      "check": "Check again",
+      "remove": "Remove",
+      "removed": "{name} removed from the list"
+    },
+    "koin": {
+      "forget": "If you forgot about it, you didn't need it.",
+      "empty": "Nothing on hold yet. Not sure about a purchase? Check it first, then tap Hold off.",
+      "buyPayday": "If you buy it, your allowance is {amount} HP until payday.",
+      "buyMonth": "If you buy it, your allowance is {amount} HP until the month ends.",
+      "fits": "If you buy it, it still fits today's allowance.",
+      "short": "You're {amount} short for this until the cycle ends. Forget it?",
+      "lastDay": "That breaks today's allowance. A new cycle starts tomorrow, though.",
+      "noIncome": "Still thinking about it, or already forgotten?"
+    }
+  },
+  "boss": {
+    "thisWeek": "This week's boss",
+    "arena": "Koin against {name}",
+    "hp": "Boss health {left} of {total}",
+    "hitsLeft": "{count, plural, =1 {1 hit to go} other {# hits to go}}",
+    "beaten": "Defeated!",
+    "escaping": "Getting away",
+    "names": {
+      "hungry": "Muncher",
+      "coffee": "Brewer",
+      "delivery": "Courier",
+      "discount": "Bargain"
+    },
+    "trophies": {
+      "hungry": "Muncher Tamer",
+      "coffee": "Brewer Tamer",
+      "delivery": "Courier Tamer",
+      "discount": "Bargain Tamer"
+    },
+    "rule": {
+      "hits": "One safe day = one hit. Land five hits by Sunday and the boss is beaten.",
+      "won": "Five safe days, and the trophy is on your shelf. A new boss comes on Monday.",
+      "escaping": "Out of reach this week. A new boss comes on Monday, so try again.",
+      "noIncome": "Record your salary first. Without a daily allowance, you can't hit the boss."
+    },
+    "day": {
+      "safe": "safe, boss hit",
+      "broken": "over the allowance",
+      "empty": "no records",
+      "pending": "not over yet",
+      "today": "today"
+    },
+    "won": {
+      "title": "{name} beaten!",
+      "trophy": "New trophy",
+      "see": "See trophies",
+      "close": "Close"
+    },
+    "shelf": {
+      "title": "Trophies",
+      "description": "Bosses you have beaten.",
+      "label": "Trophy shelf",
+      "won": "Won",
+      "ofWeeks": "of {count, plural, =1 {1 week} other {# weeks}}",
+      "times": "{count, plural, =1 {once} other {# times}}",
+      "notYet": "Not beaten yet",
+      "history": "History",
+      "resultWon": "Won",
+      "resultEscaped": "Escaped",
+      "more": "{count, plural, =1 {+1 more week} other {+# more weeks}}",
+      "empty": "No results yet. Beat this week's boss first!"
     }
   }
 }
