@@ -1,13 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
+import { saveRecapSeen } from "@/app/[locale]/(app)/statistics/recap/actions";
+import { recapFormat } from "@/lib/recap-format";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
 import { localNow, toDateStr } from "@/lib/payday";
 import { isPassThrough } from "@/lib/split";
 import { STREAK_DAYS, XP_PER_STREAK, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
 import type { QuickFavorite } from "@/lib/quick-add";
+import type { RecapCycle } from "@/lib/recap";
 import type { Transaction, Account, Budget, Category, Debt } from "@/types/domain";
 import type { MascotMood } from "@/components/common/Mascot";
 import { HpBar, hpTone } from "@/components/common/HpBar";
@@ -17,6 +22,7 @@ import { Panel, PixelLabel } from "@/components/common/Panel";
 import { PixelCoin, PixelIcon } from "@/components/common/pixel";
 import { LevelUpDialog } from "@/components/dashboard/LevelUpDialog";
 import { QuickAdd } from "@/components/dashboard/QuickAdd";
+import { RecapCard } from "@/components/dashboard/RecapCard";
 
 interface DashboardContentProps {
   locale: "id" | "en";
@@ -33,6 +39,8 @@ interface DashboardContentProps {
   xp: number;
   /** Level terakhir yang kostumnya sudah diumumkan. */
   seenLevel: number | null;
+  /** Siklus yang baru tamat dan rekapnya belum dibuka. */
+  recap: RecapCycle | null;
 }
 
 const LOG_LIMIT = 8;
@@ -49,8 +57,12 @@ export function DashboardContent({
   favorites,
   xp,
   seenLevel,
+  recap,
 }: DashboardContentProps) {
   const ct = useTranslations("common");
+  const rt = useTranslations("recap");
+  const [postponed, setPostponed] = useState(false);
+  const recapCycle = postponed ? null : recap;
   const intlLocale = locale === "id" ? "id-ID" : "en-US";
   const money = (amount: number) => formatCurrency(amount, "IDR", intlLocale);
 
@@ -80,17 +92,22 @@ export function DashboardContent({
       : low
         ? "HP tinggal sedikit, rem dulu!"
         : "Masih aman, lanjutkan.";
+  const recapMonth = recapCycle && recapFormat(locale).month(recapCycle.month);
   const firstLine = hit
     ? hit + verdict
     : isPaydayToday
-      ? "Gajian! HP terisi penuh.\nSisihkan buat tabungan dulu, yuk!"
+      ? recapCycle
+        ? rt("koin.payday")
+        : "Gajian! HP terisi penuh.\nSisihkan buat tabungan dulu, yuk!"
       : overspent
         ? "Pengeluaran sudah menyalip pemasukan.\nPelan-pelan dulu, ya."
         : idleDays >= 3
           ? `Zzz… sudah ${idleDays} hari tanpa catatan.\nBangunkan aku, yuk!`
           : income === 0
             ? "Belum ada pemasukan di siklus ini.\nCatat gajimu supaya HP terisi."
-            : "HP masih penuh.\nMau jajan apa hari ini?";
+            : recapMonth
+              ? rt("koin.ready", { month: recapMonth })
+              : "HP masih penuh.\nMau jajan apa hari ini?";
   const lines = [
     firstLine,
     broken ? `Lewat ${money(-sisa)} dari jatah hari ini.` : `Sisa jatah hari ini ${money(Math.max(0, sisa))}.`,
@@ -145,6 +162,18 @@ export function DashboardContent({
               <span className="shrink-0 text-muted-foreground">/ {money(jatah)} HP</span>
             </div>
           </Panel>
+
+          {recapCycle && recapMonth && (
+            <RecapCard
+              month={recapMonth}
+              days={Math.round((Date.parse(recapCycle.end) - Date.parse(recapCycle.start)) / 86_400_000)}
+              onLater={() => {
+                setPostponed(true);
+                toast.success(rt("card.saved"));
+                saveRecapSeen(recapCycle.month).catch(() => undefined);
+              }}
+            />
+          )}
 
           <MascotBubble mood={mood} lines={lines} className="whitespace-pre-line" />
 

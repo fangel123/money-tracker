@@ -21,6 +21,30 @@ export interface DailyAllowance<T extends AllowanceTransaction = Transaction> {
 }
 
 /**
+ * Jatah satu hari di sebuah siklus. `inCycle` = transaksi siklus itu tanpa talangan (lihat isPassThrough),
+ * `daysLeft` = sisa hari termasuk hari ini. Dipakai jatah hari ini di BASE dan hari-hari lalu di rekap,
+ * supaya "aman" dan "jebol" artinya selalu sama.
+ */
+export function allowanceOn(inCycle: AllowanceTransaction[], date: string, daysLeft: number) {
+  const total = (type: Transaction["type"], rows = inCycle) => rows.filter((tx) => tx.type === type).reduce((sum, tx) => sum + Number(tx.amount), 0);
+
+  const income = total("income");
+  const expense = total("expense");
+  const expenseToday = total("expense", inCycle.filter((tx) => tx.date.slice(0, 10) === date));
+  const jatah = Math.max(0, Math.floor((income - (expense - expenseToday)) / daysLeft));
+  const sisa = jatah - expenseToday;
+  return {
+    income,
+    expense,
+    expenseToday,
+    jatah,
+    sisa,
+    percent: jatah > 0 ? (Math.max(0, sisa) / jatah) * 100 : 0,
+    broken: expenseToday > 0 && sisa < 0,
+  };
+}
+
+/**
  * Jatah harian = sisa uang siklus gajian (sebelum jajan hari ini) dibagi sisa hari, dikurangi
  * pengeluaran hari ini. Lewat dari jatah = jebol; besok jatahnya menyesuaikan.
  * Tanpa tanggal gajian, siklusnya bulan kalender. Talangan teman dan pelunasannya tidak dihitung.
@@ -34,25 +58,6 @@ export function dailyAllowance<T extends AllowanceTransaction>(all: T[], payday:
   );
   const start = toDateStr(cycle.start);
   const end = toDateStr(cycle.end);
-  const today = toDateStr(now);
   const inCycle = transactions.filter((tx) => tx.date.slice(0, 10) >= start && tx.date.slice(0, 10) < end);
-  const total = (rows: T[], type: Transaction["type"]) =>
-    rows.filter((tx) => tx.type === type).reduce((sum, tx) => sum + Number(tx.amount), 0);
-
-  const income = total(inCycle, "income");
-  const expense = total(inCycle, "expense");
-  const expenseToday = total(inCycle.filter((tx) => tx.date.slice(0, 10) === today), "expense");
-  const jatah = Math.max(0, Math.floor((income - (expense - expenseToday)) / cycle.daysLeft));
-  const sisa = jatah - expenseToday;
-  return {
-    cycle,
-    transactions: inCycle,
-    income,
-    expense,
-    expenseToday,
-    jatah,
-    sisa,
-    percent: jatah > 0 ? (Math.max(0, sisa) / jatah) * 100 : 0,
-    broken: expenseToday > 0 && sisa < 0,
-  };
+  return { cycle, transactions: inCycle, ...allowanceOn(inCycle, toDateStr(now), cycle.daysLeft) };
 }

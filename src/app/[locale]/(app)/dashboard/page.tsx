@@ -5,6 +5,7 @@ import { localNow, readPayday } from "@/lib/payday";
 import { readFavorites } from "@/lib/quick-add";
 import { readSeenLevel } from "@/lib/costumes";
 import { questXp } from "@/lib/quest";
+import { finishedCycles, isRecapReady, readRecapSeen } from "@/lib/recap";
 import { getBudgetsWithSpent } from "@/lib/queries/budgets";
 import { getRecentData } from "@/lib/queries/recent";
 import { getRecordDates } from "@/lib/queries/record-dates";
@@ -49,6 +50,12 @@ export default async function DashboardPage({
   const in7DaysStr = `${in7Days.getFullYear()}-${String(in7Days.getMonth() + 1).padStart(2, "0")}-${String(in7Days.getDate()).padStart(2, "0")}`;
   const debtReminders = (debts || []).filter((d) => d.due_date && d.due_date <= in7DaysStr);
 
+  // Siklus yang baru tamat, selama rekapnya belum dibuka atau ditunda
+  const payday = readPayday(user.user_metadata);
+  const [finished] = finishedCycles(transactions, payday, now);
+  const seen = readRecapSeen(user.user_metadata);
+  const recapReady = (!seen || finished.month > seen) && isRecapReady(transactions, finished);
+
   // Banner peringatan ikut pengaturan Pengingat di halaman Pengaturan
   const reminderPrefs = readReminderPrefs(user.user_metadata);
 
@@ -61,7 +68,8 @@ export default async function DashboardPage({
       categories={categories}
       budgetAlerts={reminderPrefs.budget ? budgetAlerts : []}
       debtReminders={reminderPrefs.debt ? debtReminders : []}
-      payday={readPayday(user.user_metadata)}
+      payday={payday}
+      recap={recapReady ? finished : null}
       favorites={readFavorites(user.user_metadata)}
       seenLevel={readSeenLevel(user.user_metadata)}
       xp={questXp(recordDates ?? transactions.map((t) => t.date))}

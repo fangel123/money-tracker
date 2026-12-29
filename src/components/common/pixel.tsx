@@ -81,3 +81,28 @@ export function PixelIcon({ name, className }: { name: PixelGlyph; className?: s
     </svg>
   );
 }
+
+const STAR = [
+  ".....oo.....",
+  "....oFFo....",
+  "....oFFo....",
+  "oooooFFooooo",
+  "oFFFFFFFFFFo",
+  ".oFFFFFFFFo.",
+  "..oFFFFFFo..",
+  "..oFFFFFFo..",
+  ".oFFFooFFFo.",
+  ".oFoo..ooFo.",
+  ".oo......oo.",
+];
+
+/** Bintang nilai rekap: emas kalau didapat, abu-abu kalau belum. Lebar lewat className. */
+export function PixelStar({ earned, className }: { earned: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 12 11" shapeRendering="crispEdges" aria-hidden="true" className={cn("shrink-0 overflow-visible", className)}>
+      {pixelRects(STAR, { o: PX.ink }, "o")}
+      <g className={earned ? "fill-cartoon-yellow" : "fill-segment"}>{pixelMask(STAR, "F", "f")}</g>
+      {earned && <path d="M5 2h1v3H2V4h3z" fill={PX.shine} />}
+    </svg>
+  );
+}

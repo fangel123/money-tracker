@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 export function BottomNav() {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  // Rekap memenuhi layar dan punya tombolnya sendiri
+  if (pathname === "/statistics/recap") return null;
   const items = [...PRIMARY_NAV, { key: "menu", href: "/menu" }];
   const activeHref = PRIMARY_NAV.find((item) => isNavActive(pathname, item.href))?.href ?? "/menu";
 
