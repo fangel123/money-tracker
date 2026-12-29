@@ -32,6 +32,7 @@ interface BudgetInput {
   category_id: string;
   amount: number;
   period: "weekly" | "monthly" | "yearly";
+  start_date: string;
   alert_threshold: number | null;
   category?: { name: string } | null;
 }

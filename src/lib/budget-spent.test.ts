@@ -3,7 +3,7 @@ import { budgetSpent, expensesFrom } from "./budget-spent";
 import { computeReminders } from "./reminders";
 
 const now = new Date(2026, 10, 20); // Jumat
-const makan = { category_id: "makan", period: "monthly" as const };
+const makan = { category_id: "makan", period: "monthly" as const, start_date: "2026-01-01" };
 const tx = (amount: number, date: string, note: string | null = null, category_id = "makan") => ({ category_id, amount, date, note });
 
 describe("budgetSpent", () => {
@@ -14,6 +14,8 @@ describe("budgetSpent", () => {
   it("talangan teman tidak merusak perisai", () =>
     expect(budgetSpent(makan, [tx(20_000, "2026-11-20", "Makan malam"), tx(900_000, "2026-11-20", "(Talangan) Tiket")], now)).toBe(20_000));
   it("bayar utang tetap dihitung", () => expect(budgetSpent(makan, [tx(30_000, "2026-11-20", "(Utang) Kakak")], now)).toBe(30_000));
+  it("belanja sebelum tanggal mulainya tidak dihitung", () =>
+    expect(budgetSpent({ ...makan, start_date: "2026-11-15" }, [tx(90_000, "2026-11-14"), tx(20_000, "2026-11-15")], now)).toBe(20_000));
 });
 
 describe("pengingat budget", () => {

@@ -18,7 +18,7 @@ export function useReminders() {
 
       const now = new Date();
       const [{ data: budgets }, { data: expenses }, { data: debts }] = await Promise.all([
-        supabase.from("budgets").select("id, category_id, amount, period, alert_threshold, category:categories(name)").eq("user_id", user.id),
+        supabase.from("budgets").select("id, category_id, amount, period, start_date, alert_threshold, category:categories(name)").eq("user_id", user.id),
         supabase
           .from("transactions")
           .select("category_id, amount, date, note")
