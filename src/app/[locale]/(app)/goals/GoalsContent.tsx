@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
 import { localNow, toDateStr } from "@/lib/payday";
+import { SAVING_PREFIX } from "@/lib/saving";
 import { PageHeader } from "@/components/common/PageHeader";
 import { celebrateKoin } from "@/components/common/LiveMascot";
 import { HpBar, HpRow } from "@/components/common/HpBar";
@@ -46,8 +47,6 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
   const totalCurrent = displayGoals.reduce((sum, g) => sum + Number(g.current_amount), 0);
   const totalTarget = displayGoals.reduce((sum, g) => sum + Number(g.target_amount), 0);
 
-  // Setoran tabungan dicatat sebagai transaksi bernote "(Tabungan) <nama goal>"
-  const SAVING_PREFIX = "(Tabungan) ";
   const { data: deposits = [] } = useQuery({
     queryKey: ["transactions", user.id, "goal-deposits"],
     queryFn: async () => {
@@ -125,7 +124,7 @@ export function GoalsContent({ user, initialGoals, dbReady, accounts, categories
         amount,
         type: "expense",
         date: toDateStr(localNow()),
-        note: `(Tabungan) ${goalName}`,
+        note: `${SAVING_PREFIX}${goalName}`,
       });
       if (txError) throw new Error("Gagal mencatat transaksi: " + txError.message);
 

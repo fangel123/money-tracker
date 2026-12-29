@@ -509,7 +509,8 @@
     "settings": "Pengaturan",
     "reminders": "Pengingat",
     "check": "Cek dulu",
-    "split": "Patungan"
+    "split": "Patungan",
+    "held": "Daftar tahan"
   },
   "menu": {
     "title": "Menu",
@@ -535,19 +536,16 @@
       "advisor": "Obrolan AI",
       "settings": "Profil, gajian, data",
       "check": "Hitung sebelum beli",
-      "split": "Bagi tagihan"
+      "split": "Bagi tagihan",
+      "held": "Tunggu 3 hari dulu"
     }
   },
   "quest": {
     "title": "Quest",
     "description": "Catat terus, level naik terus.",
     "level": "Level {level}",
-    "toNext": "{xp} XP lagi ke LV {level}",
     "daily": "Quest harian",
     "weekly": "Catat 7 hari berturut-turut",
-    "streakNone": "Mulai streak dengan satu catatan hari ini.",
-    "streakGoing": "Streak {days} hari. Jangan putus!",
-    "streakDone": "Streak {days} hari. Quest selesai!",
     "today": "Hari ini",
     "recordOne": "Catat 1 transaksi",
     "keepHp": "Jaga jatah hari ini tidak jebol",
@@ -597,7 +595,7 @@
     "leftMonth": "Uang sampai akhir bulan",
     "buy": "Jadi beli",
     "hold": "Tahan dulu",
-    "held": "Ditahan. {amount} tetap di dompet.",
+    "held": "Ditahan 3 hari. {amount} tetap di dompet.",
     "bought": "Tercatat: {name} {amount}",
     "needPick": "Pilih dompet dan kategori dulu",
     "error": "Gagal menyimpan",
@@ -612,7 +610,9 @@
       "noIncome": "Belum ada pemasukan di siklus ini, jadi HP masih kosong. Catat gajimu dulu, ya.",
       "record": "Kalau jadi, dicatat ke {category} lewat {wallet}.",
       "walletShort": "Saldo {wallet} cuma {amount}, kurang buat ini."
-    }
+    },
+    "heldFull": "Daftar tahan penuh ({max} barang). Putuskan dulu yang lama, ya.",
+    "item": "Barang"
   },
   "split": {
     "title": "Patungan",
@@ -728,7 +728,7 @@
       "state": {
         "safe": "aman",
         "broken": "jebol",
-        "empty": "tanpa catatan"
+        "empty": "tidak dihitung"
       },
       "koin": {
         "none": "Tidak ada hari yang jebol. Rapi banget!",
@@ -771,6 +771,119 @@
       "installed": "Perisai terpasang",
       "done": "Perisai {name} {amount} terpasang, dihitung mulai hari ini",
       "error": "Gagal memasang perisai"
+    }
+  },
+  "leftover": {
+    "title": "Kemarin sisa {amount}",
+    "question": "Simpan ke misi tabungan?",
+    "noGoal": "Belum ada misi tabungan. Bikin dulu, yuk?",
+    "pickGoal": "Pilih misi",
+    "pickWallet": "Pilih dompet",
+    "save": "Simpan {amount}",
+    "skip": "Biarkan",
+    "create": "Buat misi",
+    "error": "Gagal menyimpan. Coba lagi, ya.",
+    "answered": "Sisa kemarin sudah dijawab dari perangkat lain.",
+    "saved": "Masuk misi tabungan",
+    "short": "Kurang {amount}",
+    "reached": "Tercapai!",
+    "progress": "{goal}, {percent} persen terkumpul",
+    "koin": {
+      "offer": "Kalau disimpan, jatah hari ini jadi {amount} HP.",
+      "noGoal": "Kemarin kamu hemat {amount}. Punya misi, uangnya bisa langsung ditabung.",
+      "savedFull": "Mantap! {goal} makin dekat, dan HP tetap penuh.",
+      "saved": "Mantap! {goal} makin dekat, dan HP tidak terpotong.",
+      "reached": "Misi {goal} tercapai! Hebat!"
+    }
+  },
+  "held": {
+    "title": "Daftar tahan",
+    "description": "Tunggu 3 hari, baru putuskan.",
+    "notSpent": "Tidak jadi keluar",
+    "items": "{count} barang",
+    "due": "Sudah waktunya",
+    "waiting": "Masih ditunggu",
+    "since": "Ditahan sejak {date}",
+    "waited": "{name}, sudah ditahan {days} dari {total} hari",
+    "askIn": "{days, plural, =1 {Ditanya besok} other {Ditanya # hari lagi}}",
+    "forget": "Lupakan",
+    "buy": "Beli",
+    "forgotten": "{amount} tidak jadi keluar",
+    "checkOther": "Cek barang lain",
+    "error": "Gagal menyimpan. Coba lagi, ya.",
+    "card": {
+      "title": "Sudah {days} hari ditahan",
+      "item": "{name} {amount}.",
+      "question": "Masih mau?"
+    },
+    "menu": {
+      "label": "Pilihan {name}",
+      "check": "Cek lagi",
+      "remove": "Hapus",
+      "removed": "{name} dihapus dari daftar"
+    },
+    "koin": {
+      "forget": "Kalau sudah lupa, berarti memang tidak butuh.",
+      "empty": "Belum ada yang ditahan. Kalau ragu mau beli, cek dulu lalu tekan Tahan dulu.",
+      "buyPayday": "Kalau beli, jatahmu jadi {amount} HP sampai gajian.",
+      "buyMonth": "Kalau beli, jatahmu jadi {amount} HP sampai akhir bulan.",
+      "fits": "Kalau beli, masih muat di jatah hari ini.",
+      "short": "Uang siklus ini kurang {amount} buat ini. Lupakan saja, ya?",
+      "lastDay": "Kalau beli, jatah hari ini jebol. Besok sudah siklus baru, sih.",
+      "noIncome": "Masih kepikiran, atau sudah lupa?"
+    }
+  },
+  "boss": {
+    "thisWeek": "Bos minggu ini",
+    "arena": "Koin melawan {name}",
+    "hp": "Darah bos tinggal {left} dari {total}",
+    "hitsLeft": "{count} pukulan lagi",
+    "beaten": "Kalah!",
+    "escaping": "Bakal kabur",
+    "names": {
+      "hungry": "Si Lapar",
+      "coffee": "Si Ngopi",
+      "delivery": "Si Ongkir",
+      "discount": "Si Diskon"
+    },
+    "trophies": {
+      "hungry": "Penakluk Lapar",
+      "coffee": "Penakluk Ngopi",
+      "delivery": "Penakluk Ongkir",
+      "discount": "Penakluk Diskon"
+    },
+    "rule": {
+      "hits": "Satu hari aman = satu pukulan. Lima pukulan sampai Minggu, bosnya kalah.",
+      "won": "Lima hari aman, pialanya sudah masuk rak. Senin datang bos baru.",
+      "escaping": "Minggu ini sudah tidak terkejar. Senin datang bos baru, coba lagi, ya.",
+      "noIncome": "Catat gajimu dulu, ya. Tanpa jatah harian, bosnya tidak bisa dipukul."
+    },
+    "day": {
+      "safe": "aman, bos kena pukul",
+      "broken": "jebol",
+      "empty": "tanpa catatan",
+      "pending": "belum selesai",
+      "today": "hari ini"
+    },
+    "won": {
+      "title": "{name} kalah!",
+      "trophy": "Piala baru",
+      "see": "Lihat piala",
+      "close": "Tutup"
+    },
+    "shelf": {
+      "title": "Piala",
+      "description": "Bos yang sudah kamu kalahkan.",
+      "label": "Rak piala",
+      "won": "Menang",
+      "ofWeeks": "dari {count} minggu",
+      "times": "{count} kali",
+      "notYet": "Belum kalah",
+      "history": "Riwayat",
+      "resultWon": "Menang",
+      "resultEscaped": "Kabur",
+      "more": "+{count} minggu lagi",
+      "empty": "Belum ada hasil. Kalahkan dulu bos minggu ini!"
     }
   }
 }

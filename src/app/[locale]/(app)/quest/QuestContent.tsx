@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn, formatCurrency } from "@/lib/utils";
 import { dailyAllowance } from "@/lib/allowance";
+import type { BossWeek } from "@/lib/boss";
 import { COSTUMES } from "@/lib/costumes";
 import { localNow, toDateStr } from "@/lib/payday";
 import { STREAK_DAYS, XP_PER_STREAK, XP_PER_TRANSACTION, levelFromXp, recordStreak, streakCells } from "@/lib/quest";
@@ -15,6 +16,8 @@ import { Mascot } from "@/components/common/Mascot";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PixelLabel } from "@/components/common/Panel";
 import { PixelIcon } from "@/components/common/pixel";
+import { Trophy } from "@/components/common/QuestSprites";
+import { BossPanel } from "./BossPanel";
 
 interface QuestContentProps {
   locale: "id" | "en";
@@ -24,17 +27,21 @@ interface QuestContentProps {
   budgetCount: number;
   brokenBudgets: number;
   xp: number;
+  boss: BossWeek;
+  /** Jumlah piala yang sudah didapat. */
+  trophies: number;
 }
 
-export function QuestContent({ locale, transactions, goals, payday, budgetCount, brokenBudgets, xp }: QuestContentProps) {
+export function QuestContent({ locale, transactions, goals, payday, budgetCount, brokenBudgets, xp, boss, trophies }: QuestContentProps) {
   const t = useTranslations("quest");
   const tc = useTranslations("costumes");
+  const tb = useTranslations("boss");
   const today = localNow();
   const todayStr = toDateStr(today);
   const { level, xpInLevel, xpForNext } = levelFromXp(xp);
   const streak = recordStreak(transactions.map((tx) => tx.date), today);
   const cells = streakCells(streak);
-  const { broken } = dailyAllowance(transactions, payday, today);
+  const { broken, income } = dailyAllowance(transactions, payday, today);
   const recordedToday = transactions.some((tx) => tx.date.slice(0, 10) === todayStr);
 
   return (
@@ -43,30 +50,36 @@ export function QuestContent({ locale, transactions, goals, payday, budgetCount,
 
       <div className="mt-6 grid gap-x-10 gap-y-7 lg:grid-cols-2 lg:items-start">
         <div className="flex min-w-0 flex-col gap-7">
-          <Panel hero tone="pink" label={t("level", { level })} right={`${xpInLevel}/${xpForNext} XP`}>
+          <BossPanel week={boss} noIncome={income === 0} />
+
+          <Panel className="-mt-2 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <PixelLabel tone="pink" className="text-[10px]">
+                {t("level", { level })}
+              </PixelLabel>
+              <span className="shrink-0 text-sm text-muted-foreground">
+                {xpInLevel}/{xpForNext} XP
+              </span>
+            </div>
             <HpBar size="lg" tone="sky" percent={(xpInLevel / xpForNext) * 100} label={`${xpInLevel} / ${xpForNext} XP`} className="mt-2.5" />
-            <p className="mt-2 text-muted-foreground">{t("toNext", { xp: xpForNext - xpInLevel, level: level + 1 })}</p>
           </Panel>
 
-          <Link href="/quest/costumes" className="-my-2 flex min-h-[44px] items-center gap-3 leading-none hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Mascot size={36} motion="blink" />
-            <span className="min-w-0 flex-1 truncate">{tc("title")}</span>
-            <span className="text-muted-foreground">
-              {COSTUMES.filter((c) => c.level <= level).length}/{COSTUMES.length}
-            </span>
-            <PixelIcon name="right" className="w-2" />
-          </Link>
+          <div className="-my-4">
+            <QuestLink href="/quest/costumes" icon={<Mascot size={34} motion="blink" />} value={`${COSTUMES.filter((c) => c.level <= level).length}/${COSTUMES.length}`}>
+              {tc("title")}
+            </QuestLink>
+            <QuestLink href="/quest/trophies" icon={<Trophy earned={trophies > 0} className="w-7" />} value={trophies}>
+              {tb("shelf.title")}
+            </QuestLink>
+          </div>
 
-          <Panel tone="yellow" label={t("daily")} right={<span className="text-gold">+{XP_PER_STREAK} XP</span>}>
+          <Panel tone="yellow" label={t("daily")} right={<span className="text-gold">+{XP_PER_STREAK} XP</span>} className="py-3">
             <p className="mt-1.5">{t("weekly")}</p>
             <div className="mt-1.5 grid grid-cols-7 gap-1" role="img" aria-label={`${cells} / ${STREAK_DAYS}`}>
               {Array.from({ length: STREAK_DAYS }, (_, i) => (
                 <span key={i} className={cn("h-3", i < cells ? "bg-cartoon-yellow" : "bg-segment")} />
               ))}
             </div>
-            <p className="mt-2 text-sm normal-case text-muted-foreground">
-              {streak === 0 ? t("streakNone") : cells === STREAK_DAYS ? t("streakDone", { days: streak }) : t("streakGoing", { days: streak })}
-            </p>
           </Panel>
 
           <section>
@@ -119,6 +132,17 @@ export function QuestContent({ locale, transactions, goals, payday, budgetCount,
         </div>
       </div>
     </div>
+  );
+}
+
+function QuestLink({ href, icon, value, children }: { href: string; icon: React.ReactNode; value: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="flex min-h-[44px] items-center gap-3 leading-none hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <span className="flex w-9 shrink-0 justify-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className="text-muted-foreground">{value}</span>
+      <PixelIcon name="right" className="w-2" />
+    </Link>
   );
 }
 

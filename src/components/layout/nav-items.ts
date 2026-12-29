@@ -15,6 +15,7 @@ export const PRIMARY_NAV: NavItem[] = [
 /** Sisanya: daftar di halaman Menu (HP) dan kelompok kedua di sidebar (desktop). */
 export const MENU_NAV: NavItem[] = [
   { key: "check", href: "/check" },
+  { key: "held", href: "/held" },
   { key: "budgets", href: "/budgets" },
   { key: "goals", href: "/goals" },
   { key: "debts", href: "/debts" },

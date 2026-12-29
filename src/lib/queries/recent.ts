@@ -1,5 +1,5 @@
 import type { createServerSupabaseClient } from "@/lib/supabase/server";
-import { localNow, toDateStr } from "@/lib/payday";
+import { INCOME_WINDOW_DAYS, addDays, localNow, toDateStr } from "@/lib/payday";
 import type { Account, Category, Transaction } from "@/types/domain";
 
 /**
@@ -8,7 +8,7 @@ import type { Account, Category, Transaction } from "@/types/domain";
  */
 export async function getRecentData(supabase: ReturnType<typeof createServerSupabaseClient>, userId: string, now: Date = localNow()) {
   // Siklus gajian bisa mulai di bulan lalu; ~70 hari supaya gaji siklus ini & sebelumnya ikut terbaca
-  const from = toDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 70));
+  const from = toDateStr(addDays(now, -INCOME_WINDOW_DAYS));
   const until = toDateStr(new Date(now.getFullYear(), now.getMonth() + 1, 1));
 
   const [{ data: transactions }, { data: accounts }, { data: categories }] = await Promise.all([

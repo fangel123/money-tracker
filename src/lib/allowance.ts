@@ -1,5 +1,6 @@
 import type { Transaction } from "@/types/domain";
 import { getPayCycle, localNow, toDateStr, type PayCycle } from "./payday";
+import { isSaving } from "./saving";
 import { isPassThrough } from "./split";
 
 type AllowanceTransaction = Pick<Transaction, "type" | "amount" | "date" | "note">;
@@ -9,7 +10,9 @@ export interface DailyAllowance<T extends AllowanceTransaction = Transaction> {
   /** Transaksi di siklus berjalan, tanpa talangan dan pelunasan piutang. */
   transactions: T[];
   income: number;
+  /** Semua yang keluar, termasuk setoran tabungan. */
   expense: number;
+  /** Jajan hari ini, tanpa setoran tabungan. */
   expenseToday: number;
   /** Jatah hari ini (HP penuh). */
   jatah: number;
@@ -23,14 +26,15 @@ export interface DailyAllowance<T extends AllowanceTransaction = Transaction> {
 /**
  * Jatah satu hari di sebuah siklus. `inCycle` = transaksi siklus itu tanpa talangan (lihat isPassThrough),
  * `daysLeft` = sisa hari termasuk hari ini. Dipakai jatah hari ini di BASE dan hari-hari lalu di rekap,
- * supaya "aman" dan "jebol" artinya selalu sama.
+ * supaya "aman" dan "jebol" artinya selalu sama. Setoran tabungan bukan jajan: uangnya keluar dari siklus,
+ * jadi jatahnya mengecil sedikit, tapi HP hari itu tidak terpotong.
  */
 export function allowanceOn(inCycle: AllowanceTransaction[], date: string, daysLeft: number) {
   const total = (type: Transaction["type"], rows = inCycle) => rows.filter((tx) => tx.type === type).reduce((sum, tx) => sum + Number(tx.amount), 0);
 
   const income = total("income");
   const expense = total("expense");
-  const expenseToday = total("expense", inCycle.filter((tx) => tx.date.slice(0, 10) === date));
+  const expenseToday = total("expense", inCycle.filter((tx) => tx.date.slice(0, 10) === date && !isSaving(tx)));
   const jatah = Math.max(0, Math.floor((income - (expense - expenseToday)) / daysLeft));
   const sisa = jatah - expenseToday;
   return {
