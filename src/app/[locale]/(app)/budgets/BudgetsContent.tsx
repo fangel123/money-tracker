@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { budgetSpent, expensesFrom } from "@/lib/budget-spent";
 import { cn, formatCurrency, getPeriodRange } from "@/lib/utils";
-import { localNow, toDateStr } from "@/lib/payday";
+import { localNow } from "@/lib/payday";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -349,8 +349,6 @@ function BudgetForm({
 }) {
   const t = useTranslations("budgets");
 
-  const today = toDateStr(localNow());
-
   const {
     register,
     handleSubmit,
@@ -363,7 +361,8 @@ function BudgetForm({
       category_id: initialData?.category_id || (categories[0]?.id ?? ""),
       amount: initialData?.amount || 0,
       period: initialData?.period || defaultPeriod,
-      start_date: initialData?.start_date || today,
+      // Dari awal periodenya, supaya yang sudah terpakai bulan/pekan/tahun ini ikut terhitung
+      start_date: initialData?.start_date || getPeriodRange(defaultPeriod).start,
       end_date: initialData?.end_date || "",
       alert_threshold: initialData?.alert_threshold || 0.8,
     },
@@ -407,7 +406,10 @@ function BudgetForm({
         <Label>{t("form.periodLabel")}</Label>
         <Select
           value={watch("period")}
-          onValueChange={(value) => setValue("period", value as "weekly" | "monthly" | "yearly")}
+          onValueChange={(value: Period) => {
+            setValue("period", value);
+            if (!initialData) setValue("start_date", getPeriodRange(value).start);
+          }}
         >
           <SelectTrigger className="mt-1.5">
             <SelectValue placeholder={t("form.periodLabel")} />
