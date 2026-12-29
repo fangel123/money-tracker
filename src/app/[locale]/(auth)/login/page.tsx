@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { FormField, FormMessage } from "@/components/common/FormField";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { isTemporaryAuthError } from "@/lib/supabase/errors";
 
 const SERVER_DOWN = "Server Koin sedang tidak bisa dihubungi. Tunggu sebentar lalu coba lagi.";
 
@@ -42,7 +42,7 @@ export default function LoginPage() {
 
       if (authError) {
         // Jangan bilang "salah" kalau sebenarnya server-nya yang tidak bisa dihubungi
-        setFormError("root", { message: isAuthRetryableFetchError(authError) ? SERVER_DOWN : "Email atau kata sandi salah" });
+        setFormError("root", { message: isTemporaryAuthError(authError) ? SERVER_DOWN : "Email atau kata sandi salah" });
         setIsLoading(false);
         return;
       }

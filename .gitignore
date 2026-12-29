@@ -57,8 +57,6 @@ logs
 *.log
 
 # Test
-*.test.ts
-*.test.tsx
 *.spec.ts
 *.spec.tsx
 
